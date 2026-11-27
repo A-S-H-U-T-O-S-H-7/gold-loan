@@ -5,6 +5,10 @@ export async function getApplicationKyc(id) {
   return response.data;
 }
 
+export async function getVerifiedKycPdf(id) {
+  return api.get(`/crm/applications/kyc/pdf/${id}`, { responseType: 'blob', timeout: 30000 });
+}
+
 export async function saveApplicationKyc(id, details, documents) {
   const response = await api.put(`/crm/applications/kyc/${id}`, { details, documents });
   return response.data;

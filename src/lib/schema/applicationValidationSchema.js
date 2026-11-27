@@ -2,6 +2,7 @@ import * as Yup from 'yup';
 
 const fileField = () => Yup.mixed()
   .required('Document is required')
+  .test('non-empty-key', 'Document is required', (value) => typeof value !== 'string' || value.trim().length > 0)
   .test('type', 'Use a JPG, PNG or PDF', (value) => !value || typeof value === 'string' || ['image/jpeg', 'image/png', 'application/pdf'].includes(value.type))
   .test('size', 'File must be 5 MB or less', (value) => !value || typeof value === 'string' || (value.size > 0 && value.size <= 5 * 1024 * 1024));
 
@@ -40,13 +41,16 @@ export const draftKycValidationSchema = Yup.object({
   permanentPinCode: optionalPattern(/^\d{6}$/, 'Pin Code must be 6 digits'),
   ifscCode: optionalPattern(/^[A-Z]{4}0[A-Z0-9]{6}$/, 'Invalid IFSC Code'),
   accountHolderName: optionalPattern(ACCOUNT_HOLDER_PATTERN, ACCOUNT_HOLDER_MESSAGE),
-  // Saved numbers count as confirmed when the KYC reopens, so a draft must confirm any number it saves.
-  confirmAccountNo: Yup.string().test('matches-account-no', ACCOUNT_MISMATCH_MESSAGE, function check(value) {
-    const accountNo = (this.parent.accountNo || '').trim();
-    return !accountNo || (value || '').trim() === accountNo;
-  }),
+  accountNo: optionalPattern(/^[0-9]{1,16}$/, 'Account number must contain only digits (maximum 16)'),
+  confirmAccountNo: optionalPattern(/^[0-9]{1,16}$/, 'Account number must contain only digits (maximum 16)')
+    .test('matches-account-no', ACCOUNT_MISMATCH_MESSAGE, function check(value) {
+      const accountNo = (this.parent.accountNo || '').trim();
+      return !accountNo || (value || '').trim() === accountNo;
+    }),
   nomineeMobile: notCustomerPhone(optionalPattern(/^[6-9]\d{9}$/, 'Invalid nominee mobile'), 'Nominee'),
   nomineeEmail: notCustomerEmail(optionalPattern(/^[^\s@]+@[^\s@]+\.[^\s@]+$/, 'Invalid nominee email'), 'Nominee'),
+  nomineePan: optionalPattern(/^[A-Z]{5}[0-9]{4}[A-Z]$/, 'Enter a valid nominee PAN number'),
+  nomineeAadhaar: optionalPattern(/^[0-9]{12}$/, 'Nominee Aadhaar number must have 12 digits'),
   guarantorMobile: notCustomerPhone(optionalPattern(/^[6-9]\d{9}$/, 'Invalid guarantor mobile'), 'Guarantor'),
   guarantorEmail: notCustomerEmail(optionalPattern(/^[^\s@]+@[^\s@]+\.[^\s@]+$/, 'Invalid guarantor email'), 'Guarantor'),
   dob: Yup.object({
@@ -54,7 +58,7 @@ export const draftKycValidationSchema = Yup.object({
     month: optionalPattern(/^(?:[1-9]|1[0-2])$/, 'Invalid month'),
     year: optionalPattern(/^\d{4}$/, 'Invalid year'),
   }),
-  ...Object.fromEntries(['aadhaarFront', 'aadhaarBack', 'panCard', 'photo', 'addressProof'].map((name) => [name, fileField().nullable().notRequired()])),
+  ...Object.fromEntries(['aadhaarFront', 'aadhaarBack', 'panCard', 'photo', 'addressProof', 'nomineeAadhaarFront', 'nomineeAadhaarBack', 'nomineePanCard'].map((name) => [name, fileField().nullable().notRequired()])),
 });
 
 export const applicationValidationSchema = Yup.object({
@@ -71,8 +75,14 @@ export const applicationValidationSchema = Yup.object({
   alternativePhone: Yup.string()
     .matches(/^[0-9]{10}$/, 'Alternative Phone must be 10 digits')
     .nullable(),
-  pan: optionalPattern(/^[A-Z]{5}[0-9]{4}[A-Z]$/, 'Enter a valid PAN number'),
-  aadhaar: optionalPattern(/^[0-9]{12}$/, 'Aadhaar number must have 12 digits'),
+  pan: Yup.string()
+    .trim()
+    .required('PAN number is required')
+    .matches(/^[A-Z]{5}[0-9]{4}[A-Z]$/, 'Enter a valid PAN number'),
+  aadhaar: Yup.string()
+    .trim()
+    .required('Aadhaar number is required')
+    .matches(/^[0-9]{12}$/, 'Aadhaar number must have 12 digits'),
   gender: Yup.string().required('Gender is required'),
   dob: Yup.object({
     day: Yup.string().required('Day is required'),
@@ -116,9 +126,13 @@ export const applicationValidationSchema = Yup.object({
     .required('Account holder name is required')
     .matches(ACCOUNT_HOLDER_PATTERN, ACCOUNT_HOLDER_MESSAGE),
   accountType: Yup.string().required('Account Type is required'),
-  accountNo: Yup.string().required('Account Number is required'),
+  accountNo: Yup.string().required('Account Number is required')
+    .matches(/^[0-9]+$/, 'Account number must contain only digits')
+    .max(16, 'Maximum 16 digits allowed'),
   confirmAccountNo: Yup.string()
     .required('Confirm the account number')
+    .matches(/^[0-9]+$/, 'Account number must contain only digits')
+    .max(16, 'Maximum 16 digits allowed')
     .test('matches-account-no', ACCOUNT_MISMATCH_MESSAGE, function check(value) {
       return (value || '').trim() === (this.parent.accountNo || '').trim();
     }),
@@ -139,15 +153,22 @@ export const applicationValidationSchema = Yup.object({
   // ============================================
   // NOMINEE DETAILS
   // ============================================
-  nomineeName: Yup.string().nullable(),
-  nomineeRelation: Yup.string().nullable(),
+  nomineeName: Yup.string().trim().required('Nominee name is required'),
+  nomineeRelation: Yup.string().required('Nominee relation is required'),
   nomineeMobile: notCustomerPhone(Yup.string()
-    .matches(/^[0-9]{10}$/, 'Mobile must be 10 digits')
-    .nullable(), 'Nominee'),
+    .required('Nominee mobile is required')
+    .matches(/^[6-9]\d{9}$/, 'Enter a valid nominee mobile number'), 'Nominee'),
   nomineeEmail: notCustomerEmail(Yup.string()
     .email('Invalid email address')
-    .nullable(), 'Nominee'),
-  nomineeAddress: Yup.string().nullable(),
+    .required('Nominee email is required'), 'Nominee'),
+  nomineeAddress: Yup.string().trim().required('Nominee address is required'),
+  nomineePan: Yup.string().trim().required('Nominee PAN number is required')
+    .matches(/^[A-Z]{5}[0-9]{4}[A-Z]$/, 'Enter a valid nominee PAN number'),
+  nomineeAadhaar: Yup.string().trim().required('Nominee Aadhaar number is required')
+    .matches(/^[0-9]{12}$/, 'Nominee Aadhaar number must have 12 digits'),
+  nomineeAadhaarFront: fileField(),
+  nomineeAadhaarBack: fileField(),
+  nomineePanCard: fileField(),
   nomineeRemark: Yup.string().nullable(),
 
   // ============================================

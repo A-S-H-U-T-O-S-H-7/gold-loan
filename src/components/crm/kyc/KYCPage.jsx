@@ -6,6 +6,7 @@ import { ArrowLeft, Check } from 'lucide-react';
 import { useThemeStore } from '@/lib/store/useThemeStore';
 import { getApplicationKyc, saveApplicationKyc, uploadKycDocument, verifyApplicationKyc } from '@/lib/services/applicationKycService';
 import { applicationValidationSchema, draftKycValidationSchema } from '@/lib/schema/applicationValidationSchema';
+import { KYC_DOCUMENT_FIELDS, findDuplicateKycFileName } from '@/lib/kycDocuments';
 import PersonalDetails from '@/components/crm/kyc/PersonalDetails';
 import AddressDetails from '@/components/crm/kyc/AddressDetails';
 import BankDetails from '@/components/crm/kyc/BankDetails';
@@ -13,6 +14,7 @@ import DocumentUpload from '@/components/crm/kyc/DocumentUpload';
 import NomineeDetails from '@/components/crm/kyc/NomineeDetails';
 import GuarantorDetails from '@/components/crm/kyc/GuarantorDetails';
 import StatusBadge from '@/components/crm/ui/StatusBadge';
+import KYCVerificationButton from '@/components/crm/action-buttons/KYCVerificationButton';
 import toast from 'react-hot-toast';
 
 export default function KYCPage() {
@@ -22,9 +24,21 @@ export default function KYCPage() {
   const isDark = theme === 'dark';
   
   const [loading, setLoading] = useState(false);
+  const [uploadingCount, setUploadingCount] = useState(0);
   const [application, setApplication] = useState(null);
   // Reuses finished uploads when a failed save is retried.
   const uploadedKeys = useRef(new WeakMap());
+
+  const uploadSelectedDocument = async (field, file) => {
+    setUploadingCount((count) => count + 1);
+    try {
+      const fileKey = await uploadKycDocument(id, field, file);
+      uploadedKeys.current.set(file, fileKey);
+      return fileKey;
+    } finally {
+      setUploadingCount((count) => count - 1);
+    }
+  };
 
   useEffect(() => {
     if (!id) return undefined;
@@ -116,6 +130,11 @@ export default function KYCPage() {
       nomineeMobile: customer.nominee?.mobile || '',
       nomineeEmail: customer.nominee?.email || '',
       nomineeAddress: customer.nominee?.address || '',
+      nomineePan: customer.nominee?.pan || '',
+      nomineeAadhaar: customer.nominee?.aadhaar || '',
+      nomineeAadhaarFront: customer.documents?.nomineeAadhaarFront || null,
+      nomineeAadhaarBack: customer.documents?.nomineeAadhaarBack || null,
+      nomineePanCard: customer.documents?.nomineePanCard || null,
       nomineeRemark: customer.nominee?.remark || '',
 
       // Guarantor
@@ -183,6 +202,8 @@ export default function KYCPage() {
           mobile: values.nomineeMobile,
           email: values.nomineeEmail,
           address: values.nomineeAddress,
+          pan: values.nomineePan.trim().toUpperCase(),
+          aadhaar: values.nomineeAadhaar.trim(),
           remark: values.nomineeRemark,
         },
         
@@ -196,9 +217,14 @@ export default function KYCPage() {
         },
       };
 
-      const documentFields = ['aadhaarFront', 'aadhaarBack', 'panCard', 'photo', 'addressProof'];
+      for (const field of KYC_DOCUMENT_FIELDS) {
+        const file = values[field];
+        if (file && typeof file !== 'string' && findDuplicateKycFileName(values, field, file.name)) {
+          throw new Error('Document filenames must be different. Choose a different file for each document.');
+        }
+      }
       const documents = [];
-      for (const field of documentFields) {
+      for (const field of KYC_DOCUMENT_FIELDS) {
         const file = values[field];
         if (!file) continue;
         let fileKey = typeof file === 'string' ? file : uploadedKeys.current.get(file);
@@ -214,6 +240,7 @@ export default function KYCPage() {
   };
 
   const handleSubmit = async (values, { setSubmitting, setFieldValue }) => {
+    if (uploadingCount > 0) { setSubmitting(false); return; }
     let saved = false;
     try {
       setLoading(true);
@@ -232,6 +259,7 @@ export default function KYCPage() {
   };
 
   const saveDraft = async (formik) => {
+    if (uploadingCount > 0) return;
     try {
       await draftKycValidationSchema.validate(formik.values, { abortEarly: false });
       setLoading(true);
@@ -270,6 +298,20 @@ export default function KYCPage() {
         </div>
       </div>
     );
+  }
+
+  if (application.kycVerified) {
+    return <div className={`min-h-screen p-4 md:p-6 ${isDark ? 'bg-gray-900 text-gray-100' : 'bg-gold-50/30 text-gray-900'}`}>
+      <div className={`mx-auto max-w-2xl rounded-xl border-2 p-6 shadow-lg ${isDark ? 'border-gold-700/50 bg-gray-800' : 'border-gold-200 bg-white'}`}>
+        <h1 className={`text-xl font-bold ${isDark ? 'text-gold-300' : 'text-gold-700'}`}>KYC Verified</h1>
+        <p className="mt-2 text-sm">The verified KYC record is read-only. Open the report to view its saved details.</p>
+        <p className="mt-1 text-sm">Application {application.id} - {application.customer?.name || 'Customer'}</p>
+        <div className="mt-5 flex flex-wrap items-center gap-3">
+          <KYCVerificationButton applicationId={application.id} verified isDark={isDark} />
+          <button type="button" onClick={navigateBack} className={`cursor-pointer rounded border px-3 py-1.5 text-xs font-semibold ${isDark ? 'border-gray-600 text-gray-200 hover:bg-gray-700' : 'border-gray-300 text-gray-700 hover:bg-gray-100'}`}>Back</button>
+        </div>
+      </div>
+    </div>;
   }
 
   return (
@@ -361,12 +403,15 @@ export default function KYCPage() {
                 <div className="space-y-6">
                   <DocumentUpload
                     applicationId={id}
+                    onUploadFile={uploadSelectedDocument}
                     formik={formik}
                     isDark={isDark}
                     errors={formik.errors}
                     touched={formik.touched}
                   />
                   <NomineeDetails
+                    applicationId={id}
+                    onUploadFile={uploadSelectedDocument}
                     formik={formik}
                     isDark={isDark}
                     errors={formik.errors}
@@ -394,15 +439,15 @@ export default function KYCPage() {
                 >
                   Cancel
                 </button>
-                <button type="button" disabled={loading || formik.isSubmitting} onClick={() => saveDraft(formik)} className={`inline-flex cursor-pointer items-center gap-2 rounded border border-gold-500 px-6 py-2.5 font-semibold disabled:cursor-not-allowed disabled:opacity-50 ${isDark ? 'text-gold-300 hover:bg-gold-500/10' : 'text-gold-700 hover:bg-gold-50'}`}>
+                <button type="button" disabled={loading || formik.isSubmitting || uploadingCount > 0} onClick={() => saveDraft(formik)} className={`inline-flex cursor-pointer items-center gap-2 rounded border border-gold-500 px-6 py-2.5 font-semibold disabled:cursor-not-allowed disabled:opacity-50 ${isDark ? 'text-gold-300 hover:bg-gold-500/10' : 'text-gold-700 hover:bg-gold-50'}`}>
                   {loading && <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" aria-hidden="true" />}
                   {loading ? 'Saving Draft...' : 'Save Draft'}
                 </button>
                 <button
                   type="submit"
-                  disabled={loading || formik.isSubmitting}
+                  disabled={loading || formik.isSubmitting || uploadingCount > 0}
                   className={`px-8 py-2.5 rounded font-semibold transition-all duration-200 hover:scale-105 cursor-pointer text-white shadow-lg hover:shadow-xl flex items-center gap-2 ${
-                    loading || formik.isSubmitting
+                    loading || formik.isSubmitting || uploadingCount > 0
                       ? 'opacity-50 cursor-not-allowed'
                       : isDark
                         ? 'bg-gradient-to-r from-gold-500 to-gold-600 hover:from-gold-400 hover:to-gold-500'

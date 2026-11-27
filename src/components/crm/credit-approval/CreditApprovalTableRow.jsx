@@ -80,8 +80,8 @@ export default function CreditApprovalTableRow({ application, index, isDark, onS
           <KycVerificationBadge verified={application.kycVerified} />
           <KYCVerificationButton
             applicationId={application.id}
+            verified={application.kycVerified}
             isDark={isDark}
-            label={application.kycVerified ? 'View KYC' : 'KYC Verification'}
           />
         </div>
       </td>

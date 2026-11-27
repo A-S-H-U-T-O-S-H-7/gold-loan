@@ -62,8 +62,8 @@ export default function LoanOfferTableRow({ application, index, isDark, onStatus
           <KycVerificationBadge verified={application.kycVerified} />
           <KYCVerificationButton
             applicationId={application.id}
+            verified={application.kycVerified}
             isDark={isDark}
-            label={application.kycVerified ? 'View KYC' : 'KYC Verification'}
           />
         </div>
       </td>

@@ -125,7 +125,7 @@ export default function PersonalDetails({ formik, isDark, errors = {}, touched =
           {/* Phone */}
           <div>
             <label className={hasError('phoneNo') ? errorLabelClassName : labelClassName}>
-              Phone No <span className="text-red-500">*</span>
+              Phone No (Aadhaar Registered) <span className="text-red-500">*</span>
             </label>
             <input
               type="tel"
@@ -249,7 +249,7 @@ export default function PersonalDetails({ formik, isDark, errors = {}, touched =
           </div>
 
           <div>
-            <label className={hasError('pan') ? errorLabelClassName : labelClassName}>PAN Number</label>
+            <label className={hasError('pan') ? errorLabelClassName : labelClassName}>PAN Number <span className="text-red-500">*</span></label>
             <input type="text" name="pan" maxLength={10} value={formik.values.pan || ''}
               onChange={(event) => formik.setFieldValue('pan', event.target.value.toUpperCase())}
               onBlur={formik.handleBlur} className={hasError('pan') ? errorInputClassName : inputClassName}
@@ -257,7 +257,7 @@ export default function PersonalDetails({ formik, isDark, errors = {}, touched =
             {hasError('pan') && <div className={errorTextClassName}><AlertTriangle className="w-3 h-3" /><span>{getFieldError('pan')}</span></div>}
           </div>
           <div>
-            <label className={hasError('aadhaar') ? errorLabelClassName : labelClassName}>Aadhaar Number</label>
+            <label className={hasError('aadhaar') ? errorLabelClassName : labelClassName}>Aadhaar Number <span className="text-red-500">*</span></label>
             <input type="text" inputMode="numeric" name="aadhaar" maxLength={12} value={formik.values.aadhaar || ''}
               onChange={formik.handleChange} onBlur={formik.handleBlur}
               className={hasError('aadhaar') ? errorInputClassName : inputClassName}

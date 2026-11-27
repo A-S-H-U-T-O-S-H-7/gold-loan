@@ -62,8 +62,8 @@ export default function RejectedTableRow({ application, index, isDark, onRestore
           <KycVerificationBadge verified={application.kycVerified} />
           <KYCVerificationButton
             applicationId={application.id}
+            verified={application.kycVerified}
             isDark={isDark}
-            label={application.kycVerified ? 'View KYC' : 'KYC Verification'}
           />
         </div>
       </td>

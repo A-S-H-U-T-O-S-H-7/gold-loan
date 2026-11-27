@@ -1,8 +1,9 @@
 'use client';
 import React from 'react';
 import { Users, AlertTriangle } from 'lucide-react';
+import { DocumentField } from '@/components/crm/kyc/DocumentUpload';
 
-export default function NomineeDetails({ formik, isDark, errors = {}, touched = {} }) {
+export default function NomineeDetails({ formik, isDark, errors = {}, touched = {}, applicationId, onUploadFile }) {
   const inputClassName = `w-full px-3 py-2 rounded border-2 transition-all duration-200 text-sm ${
     isDark
       ? 'bg-gray-700 border-gray-600 text-white hover:border-gold-500 focus:border-gold-400'
@@ -82,7 +83,7 @@ export default function NomineeDetails({ formik, isDark, errors = {}, touched = 
           {/* Nominee Name */}
           <div>
             <label className={hasError('nomineeName') ? errorLabelClassName : labelClassName}>
-              Name
+              Name <span className="text-red-500">*</span>
             </label>
             <input
               type="text"
@@ -104,7 +105,7 @@ export default function NomineeDetails({ formik, isDark, errors = {}, touched = 
           {/* Nominee Relation */}
           <div>
             <label className={hasError('nomineeRelation') ? errorLabelClassName : labelClassName}>
-              Relation
+              Relation <span className="text-red-500">*</span>
             </label>
             <select
               name="nomineeRelation"
@@ -131,7 +132,7 @@ export default function NomineeDetails({ formik, isDark, errors = {}, touched = 
           {/* Nominee Mobile */}
           <div>
             <label className={hasError('nomineeMobile') ? errorLabelClassName : labelClassName}>
-              Mobile
+              Mobile <span className="text-red-500">*</span>
             </label>
             <input
               type="tel"
@@ -154,7 +155,7 @@ export default function NomineeDetails({ formik, isDark, errors = {}, touched = 
           {/* Nominee Email */}
           <div>
             <label className={hasError('nomineeEmail') ? errorLabelClassName : labelClassName}>
-              Email
+              Email <span className="text-red-500">*</span>
             </label>
             <input
               type="email"
@@ -176,7 +177,7 @@ export default function NomineeDetails({ formik, isDark, errors = {}, touched = 
           {/* Nominee Address */}
           <div className="md:col-span-2">
             <label className={hasError('nomineeAddress') ? errorLabelClassName : labelClassName}>
-              Address
+              Address <span className="text-red-500">*</span>
             </label>
             <textarea
               rows="2"
@@ -193,6 +194,38 @@ export default function NomineeDetails({ formik, isDark, errors = {}, touched = 
                 <span>{getFieldError('nomineeAddress')}</span>
               </div>
             )}
+          </div>
+
+          <div>
+            <label className={hasError('nomineePan') ? errorLabelClassName : labelClassName}>
+              PAN Number <span className="text-red-500">*</span>
+            </label>
+            <input type="text" name="nomineePan" maxLength={10} value={formik.values.nomineePan || ''}
+              onChange={(event) => formik.setFieldValue('nomineePan', event.target.value.toUpperCase())}
+              onBlur={formik.handleBlur} className={hasError('nomineePan') ? errorInputClassName : inputClassName}
+              placeholder="ABCDE1234F" autoComplete="off" />
+            {hasError('nomineePan') && <div className={errorTextClassName}><AlertTriangle className="w-3 h-3" /><span>{getFieldError('nomineePan')}</span></div>}
+          </div>
+          <div>
+            <label className={hasError('nomineeAadhaar') ? errorLabelClassName : labelClassName}>
+              Aadhaar Number <span className="text-red-500">*</span>
+            </label>
+            <input type="text" inputMode="numeric" name="nomineeAadhaar" maxLength={12} value={formik.values.nomineeAadhaar || ''}
+              onChange={formik.handleChange} onBlur={formik.handleBlur}
+              className={hasError('nomineeAadhaar') ? errorInputClassName : inputClassName}
+              placeholder="12-digit Aadhaar number" autoComplete="off" />
+            {hasError('nomineeAadhaar') && <div className={errorTextClassName}><AlertTriangle className="w-3 h-3" /><span>{getFieldError('nomineeAadhaar')}</span></div>}
+          </div>
+          <div className="md:col-span-2 grid grid-cols-1 sm:grid-cols-3 gap-3">
+            {[
+              ['nomineeAadhaarFront', 'Nominee Aadhaar Front'],
+              ['nomineeAadhaarBack', 'Nominee Aadhaar Back'],
+              ['nomineePanCard', 'Nominee PAN Card'],
+            ].map(([fieldName, label]) => (
+              <DocumentField key={fieldName} fieldName={fieldName} label={label} formik={formik}
+                isDark={isDark} applicationId={applicationId} onUploadFile={onUploadFile} compact
+                error={touched[fieldName] ? errors[fieldName] : null} />
+            ))}
           </div>
 
           {/* Nominee Remark */}

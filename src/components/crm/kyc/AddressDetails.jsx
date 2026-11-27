@@ -5,6 +5,7 @@ import { getStates, getCitiesByState } from '@/lib/services/locationService';
 
 // Fields copied by "Same as current address". Remark is a note about one address, so it is not copied.
 const COPIED_FIELDS = ['HouseNo', 'Address', 'State', 'City', 'PinCode', 'AddressType'];
+const PERMANENT_FIELDS = [...COPIED_FIELDS, 'Remark'];
 
 function addressesMatch(values) {
   const hasCurrentAddress = COPIED_FIELDS.some((field) => values[`current${field}`]);
@@ -23,21 +24,32 @@ export default function AddressDetails({ formik, isDark, errors = {}, touched = 
 
   const toggleSameAsCurrent = (checked) => {
     setSameAsCurrent(checked);
-    if (!checked) return;
-    const copied = Object.fromEntries(COPIED_FIELDS.map((field) => [`permanent${field}`, formik.values[`current${field}`] || '']));
-    formik.setValues({ ...formik.values, ...copied }, true);
+    const permanentValues = Object.fromEntries(PERMANENT_FIELDS.map((field) => [
+      `permanent${field}`,
+      checked && field !== 'Remark' ? formik.values[`current${field}`] || '' : '',
+    ]));
+    formik.setValues({ ...formik.values, ...permanentValues }, true);
   };
 
-  // Any edit to the current address breaks the copy, so the tick is cleared.
+  // Keep the permanent address in sync while the checkbox is selected.
   const handleCurrentChange = (event) => {
-    formik.handleChange(event);
-    if (sameAsCurrent) setSameAsCurrent(false);
+    const { name, value } = event.target;
+    const field = name.startsWith('current') ? name.slice('current'.length) : '';
+    if (sameAsCurrent && COPIED_FIELDS.includes(field)) {
+      formik.setValues({ ...formik.values, [name]: value, [`permanent${field}`]: value }, true);
+    } else {
+      formik.handleChange(event);
+    }
   };
 
   // Changing the state invalidates the chosen city, so it is cleared.
   const handleStateChange = (prefix, event) => {
-    formik.setValues({ ...formik.values, [`${prefix}State`]: event.target.value, [`${prefix}City`]: '' }, true);
-    if (prefix === 'current' && sameAsCurrent) setSameAsCurrent(false);
+    const nextValues = { ...formik.values, [`${prefix}State`]: event.target.value, [`${prefix}City`]: '' };
+    if (prefix === 'current' && sameAsCurrent) {
+      nextValues.permanentState = event.target.value;
+      nextValues.permanentCity = '';
+    }
+    formik.setValues(nextValues, true);
   };
 
   useEffect(() => {

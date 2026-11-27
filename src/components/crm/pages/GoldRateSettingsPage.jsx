@@ -10,7 +10,7 @@ import { useThemeStore } from '@/lib/store/useThemeStore';
 import { createGoldRateSetting, getCurrentGoldRateSetting, getGoldRateSettings } from '@/lib/services/goldRateSettingsService';
 
 const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
-const emptyForm = () => ({ effectiveDate: today(), rate24k: '', rate22k: '', rate18k: '', ltvPercent: '', remark: '' });
+const emptyForm = () => ({ effectiveDate: today(), rate24k: '', rate22k: '', rate18k: '', ltvPercent: '75', remark: '' });
 const money = (value) => `₹${Number(value || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const errorText = (error) => error.response?.data?.message || error.message || 'Request failed';
 const requiredLabel = (label) => <>{label}<span className="text-red-500" aria-label="required"> *</span></>;
@@ -54,7 +54,7 @@ export default function GoldRateSettingsPage() {
         setPagination(result.pagination);
         if (settings) setForm({
           effectiveDate: today(), rate24k: settings.rates['24K'], rate22k: settings.rates['22K'],
-          rate18k: settings.rates['18K'], ltvPercent: settings.ltvPercentage, remark: '',
+          rate18k: settings.rates['18K'], ltvPercent: '75', remark: '',
         });
       })
       .catch((requestError) => { if (active) setError(errorText(requestError)); })
@@ -72,7 +72,7 @@ export default function GoldRateSettingsPage() {
     try {
       await createGoldRateSetting(form);
       await load(1);
-      setForm((previous) => ({ ...previous, remark: '' }));
+      setForm((previous) => ({ ...previous, ltvPercent: '75', remark: '' }));
       toast.success('Gold rates saved');
     } catch (requestError) {
       const message = errorText(requestError);
@@ -102,7 +102,11 @@ export default function GoldRateSettingsPage() {
         <Field label={requiredLabel('Effective Date')}><input className={rateInputClass} type="date" required value={form.effectiveDate} onChange={(event) => update('effectiveDate', event.target.value)} /></Field>
         {[['rate24k', '24K Rate — ₹/gram'], ['rate22k', '22K Rate — ₹/gram'], ['rate18k', '18K Rate — ₹/gram']].map(([key, label]) =>
           <Field key={key} label={requiredLabel(label)}><input className={rateInputClass} type="number" min="0.01" step="0.01" required value={form[key]} onChange={(event) => update(key, event.target.value)} /></Field>)}
-        <Field label={requiredLabel('LTV %')}><input className={rateInputClass} type="number" min="0.01" max="100" step="0.01" required value={form.ltvPercent} onChange={(event) => update('ltvPercent', event.target.value)} /></Field>
+        <Field label={requiredLabel('LTV %')}>
+          <select className={rateInputClass} required value={form.ltvPercent} onChange={(event) => update('ltvPercent', event.target.value)}>
+            {[65, 70, 75, 80].map((percent) => <option key={percent} value={percent}>{percent}%</option>)}
+          </select>
+        </Field>
         <Field label="Remark"><input className={rateInputClass} type="text" maxLength={1000} value={form.remark} onChange={(event) => update('remark', event.target.value)} /></Field>
       </div>
       <div className="mt-4 flex justify-end">

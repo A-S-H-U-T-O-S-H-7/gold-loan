@@ -1,7 +1,6 @@
 'use client';
 
 import CallButton from '@/components/crm/ui/CallButton';
-import KycVerificationBadge from '@/components/crm/ui/KycVerificationBadge';
 import KYCVerificationButton from '@/components/crm/action-buttons/KYCVerificationButton';
 import ApplicationStatusButton from '@/components/crm/application-status/ApplicationStatusButton';
 import GoldEvaluateButton from '@/components/crm/action-buttons/GoldEvalutionButton';
@@ -19,7 +18,7 @@ export default function GoldEvaluationMobileCard({ application, isDark, onStatus
     <p className="text-sm"><strong>Branch:</strong> {application.branchName || 'Unassigned'}</p>
     <p className="text-sm"><strong>Evaluation:</strong> {evaluated ? 'Evaluated' : 'Draft'}</p>
     <p className="text-sm"><strong>Eligible amount:</strong> {money(application.eligibleAmount)}</p>
-    <div className="flex flex-col items-start gap-2"><KycVerificationBadge verified={application.kycVerified} /><KYCVerificationButton applicationId={application.id} isDark={isDark} label={application.kycVerified ? 'View KYC' : 'KYC Verification'} /></div>
+    <KYCVerificationButton applicationId={application.id} verified={application.kycVerified} isDark={isDark} />
     <div className="flex flex-wrap items-center gap-2"><CallButton mobile={application.mobile} isDark={isDark} /><GoldEvaluateButton applicationId={application.id} isDark={isDark} evaluated={evaluated} /></div>
   </article>;
 }

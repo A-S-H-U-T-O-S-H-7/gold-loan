@@ -56,7 +56,7 @@ export default function CreateCustomerMobileCard({ application, isDark, onStatus
 
       <div className={`mt-4 flex flex-wrap items-center gap-2 border-t pt-4 ${isDark ? 'border-gold-700/40' : 'border-gold-200'}`}>
         <CallButton mobile={application.mobile} isDark={isDark} />
-        <KYCVerificationButton applicationId={application.id} isDark={isDark} />
+        <KYCVerificationButton applicationId={application.id} verified={application.kycVerified} isDark={isDark} />
       </div>
     </article>
   );

@@ -58,7 +58,7 @@ export default function FollowUpTableRow({ application, index, isDark, onStatusC
         <ApplicationStatusButton application={application} onClick={onStatusClick} />
       </td>
       <td className={cellStyle}>
-        <KYCVerificationButton applicationId={application.id} isDark={isDark} />
+        <KYCVerificationButton applicationId={application.id} verified={application.kycVerified} isDark={isDark} />
       </td>
     </tr>
   );

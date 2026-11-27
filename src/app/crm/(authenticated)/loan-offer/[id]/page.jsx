@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { ArrowLeft, ClipboardList, Coins, Download, FileText, History, MessageSquareText, Plus, Printer, Trash2, User } from 'lucide-react';
 import toast from 'react-hot-toast';
 import StatusBadge from '@/components/crm/ui/StatusBadge';
+import GoldEvaluateButton from '@/components/crm/action-buttons/GoldEvalutionButton';
 import { useThemeStore } from '@/lib/store/useThemeStore';
 import { getApplicationOffer, saveApplicationOffer, recordOfferDecision } from '@/lib/services/loanOfferApplicationService';
 
@@ -155,7 +156,7 @@ export default function LoanOfferDetailPage() {
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <h2 className={heading}><User className="h-5 w-5" />Customer Information</h2>
           <div className="flex flex-wrap gap-2">
-            <Link href={`/crm/gold-evaluation/${id}`} className={`inline-flex cursor-pointer items-center rounded-lg border px-3 py-2 text-sm font-semibold transition-colors ${isDark ? 'border-purple-500/40 bg-purple-500/10 text-purple-300 hover:bg-purple-500/20' : 'border-purple-200 bg-purple-50 text-purple-700 hover:bg-purple-100'}`}>View Evaluation</Link>
+            <GoldEvaluateButton applicationId={id} evaluated={data.evaluation?.status === 'FINALIZED'} isDark={isDark} />
             <Link href={`/crm/kyc/${id}`} className={`inline-flex cursor-pointer items-center rounded-lg border px-3 py-2 text-sm font-semibold transition-colors ${isDark ? 'border-gold-600/40 bg-gold-600/10 text-gold-300 hover:bg-gold-600/20' : 'border-gold-200 bg-gold-50 text-gold-700 hover:bg-gold-100'}`}>View KYC</Link>
           </div>
         </div>

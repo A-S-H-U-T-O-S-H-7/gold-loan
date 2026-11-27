@@ -51,8 +51,7 @@ export default function FollowUpMobileCard({ application, address, isDark, onSta
         isDark ? 'border-gold-700/40' : 'border-gold-200'
       }`}>
         <CallButton mobile={application.mobile} isDark={isDark} />
-        <KYCVerificationButton applicationId={application.id} isDark={isDark}
-          label={application.kycVerified ? 'View / Edit KYC' : 'KYC Verification'} />
+        <KYCVerificationButton applicationId={application.id} verified={application.kycVerified} isDark={isDark} />
       </div>
     </article>
   );

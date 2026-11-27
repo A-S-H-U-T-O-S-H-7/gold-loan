@@ -1,7 +1,6 @@
 'use client';
 
 import CallButton from '@/components/crm/ui/CallButton';
-import KycVerificationBadge from '@/components/crm/ui/KycVerificationBadge';
 import KYCVerificationButton from '@/components/crm/action-buttons/KYCVerificationButton';
 import ApplicationStatusButton from '@/components/crm/application-status/ApplicationStatusButton';
 import GoldEvaluateButton from '@/components/crm/action-buttons/GoldEvalutionButton';
@@ -57,14 +56,11 @@ export default function GoldEvaluationTableRow({ application, index, isDark, onS
         <ApplicationStatusButton application={application} onClick={onStatusClick} />
       </td>
       <td className={cell}>
-        <div className="flex flex-col items-center gap-2">
-          <KycVerificationBadge verified={application.kycVerified} />
-          <KYCVerificationButton
-            applicationId={application.id}
-            isDark={isDark}
-            label={application.kycVerified ? 'View KYC' : 'KYC Verification'}
-          />
-        </div>
+        <KYCVerificationButton
+          applicationId={application.id}
+          verified={application.kycVerified}
+          isDark={isDark}
+        />
       </td>
       <td className={cell}>
         <GoldEvaluateButton applicationId={application.id} isDark={isDark} evaluated={evaluated} />

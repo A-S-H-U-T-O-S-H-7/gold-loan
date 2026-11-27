@@ -8,6 +8,7 @@ const ifscPattern = /^[A-Z]{4}0[A-Z0-9]{6}$/;
 
 export default function BankDetails({ formik, isDark, errors = {}, touched = {} }) {
   const [showAccountNo, setShowAccountNo] = useState(false);
+  const [accountInputErrors, setAccountInputErrors] = useState({});
   const [ifscLookup, setIfscLookup] = useState({ status: 'idle' });
   const latestIfsc = useRef('');
 
@@ -37,7 +38,18 @@ export default function BankDetails({ formik, isDark, errors = {}, touched = {} 
     }
   };
   const accountNo = (formik.values.accountNo || '').trim();
-  const accountNumbersMatch = accountNo !== '' && accountNo === (formik.values.confirmAccountNo || '').trim();
+  const accountNumbersMatch = accountNo !== '' && accountNo.length <= 16 && accountNo === (formik.values.confirmAccountNo || '').trim()
+    && !accountInputErrors.accountNo && !accountInputErrors.confirmAccountNo;
+  const handleAccountNumberChange = (field, event) => {
+    const value = event.target.value;
+    const digitsOnly = value.replace(/[^0-9]/g, '');
+    setAccountInputErrors((previous) => ({
+      ...previous,
+      [field]: value !== digitsOnly ? 'Only numbers are allowed'
+        : digitsOnly.length > 16 ? 'Maximum 16 digits allowed' : '',
+    }));
+    formik.setFieldValue(field, digitsOnly.slice(0, 16));
+  };
 
   const inputClassName = `w-full px-3 py-2 rounded border-2 transition-all duration-200 text-sm ${
     isDark
@@ -246,7 +258,7 @@ export default function BankDetails({ formik, isDark, errors = {}, touched = {} 
 
           {/* Account Number */}
           <div>
-            <label className={hasError('accountNo') ? errorLabelClassName : labelClassName}>
+            <label className={accountInputErrors.accountNo || hasError('accountNo') ? errorLabelClassName : labelClassName}>
               Account Number <span className="text-red-500">*</span>
             </label>
             <div className="relative">
@@ -254,14 +266,16 @@ export default function BankDetails({ formik, isDark, errors = {}, touched = {} 
                 // Masked and copy-proof so the confirm box below has to be typed, not pasted.
                 type={showAccountNo ? 'text' : 'password'}
                 name="accountNo"
+                maxLength={16}
                 value={formik.values.accountNo || ''}
-                onChange={formik.handleChange}
+                onChange={(event) => handleAccountNumberChange('accountNo', event)}
                 onBlur={formik.handleBlur}
+                inputMode="numeric"
                 onCopy={blockClipboard}
                 onCut={blockClipboard}
                 onDragStart={blockClipboard}
                 autoComplete="new-password"
-                className={`${hasError('accountNo') ? errorInputClassName : inputClassName} pr-10`}
+                className={`${accountInputErrors.accountNo || hasError('accountNo') ? errorInputClassName : inputClassName} pr-10`}
                 placeholder="Enter account number"
               />
               <button
@@ -274,31 +288,33 @@ export default function BankDetails({ formik, isDark, errors = {}, touched = {} 
                 {showAccountNo ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
               </button>
             </div>
-            {hasError('accountNo') && (
+            {(accountInputErrors.accountNo || hasError('accountNo')) && (
               <div className={errorTextClassName}>
                 <AlertTriangle className="w-3 h-3" />
-                <span>{getFieldError('accountNo')}</span>
+                <span>{accountInputErrors.accountNo || getFieldError('accountNo')}</span>
               </div>
             )}
           </div>
 
           {/* Confirm Account Number */}
           <div>
-            <label className={hasError('confirmAccountNo') ? errorLabelClassName : labelClassName}>
+            <label className={accountInputErrors.confirmAccountNo || hasError('confirmAccountNo') ? errorLabelClassName : labelClassName}>
               Confirm Account Number <span className="text-red-500">*</span>
             </label>
             <div className="relative">
               <input
                 type="text"
                 name="confirmAccountNo"
+                maxLength={16}
                 value={formik.values.confirmAccountNo || ''}
-                onChange={formik.handleChange}
+                onChange={(event) => handleAccountNumberChange('confirmAccountNo', event)}
                 onBlur={formik.handleBlur}
+                inputMode="numeric"
                 // Re-typing (not pasting) is what catches a mistake in the first entry.
                 onPaste={blockClipboard}
                 onDrop={blockClipboard}
                 autoComplete="off"
-                className={`${hasError('confirmAccountNo') ? errorInputClassName : inputClassName} ${accountNumbersMatch ? 'pr-10' : ''}`}
+                className={`${accountInputErrors.confirmAccountNo || hasError('confirmAccountNo') ? errorInputClassName : inputClassName} ${accountNumbersMatch ? 'pr-10' : ''}`}
                 placeholder="Re-enter account number"
               />
               {accountNumbersMatch && (
@@ -312,10 +328,10 @@ export default function BankDetails({ formik, isDark, errors = {}, touched = {} 
                 </span>
               )}
             </div>
-            {hasError('confirmAccountNo') && (
+            {(accountInputErrors.confirmAccountNo || hasError('confirmAccountNo')) && (
               <div className={errorTextClassName}>
                 <AlertTriangle className="w-3 h-3" />
-                <span>{getFieldError('confirmAccountNo')}</span>
+                <span>{accountInputErrors.confirmAccountNo || getFieldError('confirmAccountNo')}</span>
               </div>
             )}
           </div>

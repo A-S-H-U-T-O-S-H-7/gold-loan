@@ -1,16 +1,15 @@
 'use client';
 
-import Link from 'next/link';
 import { Scale } from 'lucide-react';
 import { formatCurrency } from '@/lib/utils/format';
 import DetailField from '@/components/crm/ui/DetailField';
 import ProtectedImage from '@/components/crm/credit-approval/ProtectedImage';
+import GoldEvaluateButton from '@/components/crm/action-buttons/GoldEvalutionButton';
 import { formatDateTime, humanize } from '@/components/crm/credit-approval/creditReviewLabels';
 import {
   cardClass,
   dividerClass,
   headingClass,
-  linkButtonClass,
   mutedClass,
 } from '@/components/crm/ui/detailStyles';
 
@@ -26,7 +25,7 @@ export default function CreditEvaluationSection({ applicationId, evaluation, isD
     <section className={cardClass(isDark)}>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h2 className={headingClass(isDark)}><Scale className="h-5 w-5" />Gold Evaluation</h2>
-        <Link href={`/crm/gold-evaluation/${applicationId}`} className={linkButtonClass(isDark)}>View Evaluation</Link>
+        <GoldEvaluateButton applicationId={applicationId} evaluated={evaluation?.status === 'FINALIZED'} isDark={isDark} />
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">

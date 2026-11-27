@@ -2,13 +2,12 @@
 
 import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { ArrowLeft, Check, ClipboardList, Coins, MessageSquareText, Plus, RefreshCw, User } from 'lucide-react';
+import { ArrowLeft, Check, ClipboardList, Coins, FileText, MessageSquareText, Plus, RefreshCw, Upload, User, X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useThemeStore } from '@/lib/store/useThemeStore';
-import { finalizeEvaluation, getEvaluation, refreshEvaluationRates, saveEvaluationDraft, uploadGoldItemImage } from '@/lib/services/goldEvaluationService';
+import { finalizeEvaluation, getEvaluation, getGoldCertificate, refreshEvaluationRates, saveEvaluationDraft, uploadGoldCertificate, uploadGoldItemImage } from '@/lib/services/goldEvaluationService';
 import EvaluationItemCard from '@/components/crm/gold-evaluation/EvaluationItemCard';
 import KYCVerificationButton from '@/components/crm/action-buttons/KYCVerificationButton';
-import KycVerificationBadge from '@/components/crm/ui/KycVerificationBadge';
 import StatusBadge from '@/components/crm/ui/StatusBadge';
 
 const money = (value) => `₹${Number(value || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -33,6 +32,8 @@ export default function GoldEvaluationDetailPage() {
   const [goldRate, setGoldRate] = useState('');
   const [ltvPercentage, setLtvPercentage] = useState('');
   const [remarks, setRemarks] = useState('');
+  const [customerPresenceConfirmed, setCustomerPresenceConfirmed] = useState(false);
+  const [certificate, setCertificate] = useState(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
   const [rateRefreshError, setRateRefreshError] = useState('');
@@ -46,6 +47,8 @@ export default function GoldEvaluationDetailPage() {
     setGoldRate(value.evaluation?.goldRate ?? rates['24K'] ?? '');
     setLtvPercentage(value.evaluation?.ltvPercentage ?? value.pricing?.ltvPercentage ?? '');
     setRemarks(value.evaluation?.remarks ?? '');
+    setCustomerPresenceConfirmed(Boolean(value.evaluation?.customerPresenceConfirmed));
+    setCertificate(value.evaluation?.certificateFileKey ? { fileKey: value.evaluation.certificateFileKey, name: 'Gold appraisal certificate' } : null);
     setDirty(false);
   };
 
@@ -95,8 +98,7 @@ export default function GoldEvaluationDetailPage() {
   };
   const uploadImage = async (item, file) => {
     if (!['image/png', 'image/jpeg'].includes(file.type) || file.size === 0 || file.size > 5 * 1024 * 1024) {
-      toast.error('Choose a PNG or JPEG photo up to 5 MB');
-      return;
+      throw new Error('Choose a PNG or JPEG photo up to 5 MB');
     }
     setBusy(true);
     try {
@@ -104,7 +106,23 @@ export default function GoldEvaluationDetailPage() {
       setItems((current) => current.map((candidate) => candidate.clientKey === item.clientKey
         ? { ...candidate, images: [...candidate.images, { fileKey, previewUrl: URL.createObjectURL(file) }] } : candidate));
       setDirty(true);
-      toast.success('Photo uploaded; save the draft to attach it to the item');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const uploadCertificate = async (file) => {
+    if (!file) return;
+    if (!['application/pdf', 'image/png', 'image/jpeg'].includes(file.type) || file.size === 0 || file.size > 5 * 1024 * 1024) {
+      toast.error('Choose a PDF, PNG or JPEG certificate up to 5 MB');
+      return;
+    }
+    setBusy(true);
+    try {
+      const fileKey = await uploadGoldCertificate(id, file);
+      setCertificate({ fileKey, name: file.name, localFile: file });
+      setDirty(true);
+      toast.success('Certificate uploaded. Save the draft to attach it.');
     } catch (error) {
       toast.error(errorText(error));
     } finally {
@@ -112,9 +130,27 @@ export default function GoldEvaluationDetailPage() {
     }
   };
 
+  const viewCertificate = async () => {
+    const tab = window.open('', '_blank');
+    try {
+      const blob = certificate.localFile || await getGoldCertificate(id);
+      const url = URL.createObjectURL(blob);
+      if (tab) {
+        tab.opener = null;
+        tab.location.replace(url);
+      } else {
+        window.open(url, '_blank', 'noopener,noreferrer');
+      }
+      window.setTimeout(() => URL.revokeObjectURL(url), 15 * 60 * 1000);
+    } catch (error) {
+      if (tab && !tab.closed) tab.close();
+      toast.error(errorText(error));
+    }
+  };
+
   const saveDraft = async () => {
     const payload = {
-      goldRate, ltvPercentage, remarks,
+      goldRate, ltvPercentage, remarks, customerPresenceConfirmed, certificateFileKey: certificate?.fileKey || null,
       items: items.map((item) => ({
         ...(Number.isSafeInteger(Number(item.id)) && Number(item.id) > 0 ? { id: item.id } : {}),
         itemType: item.itemType, quantity: item.quantity, purity: item.purity,
@@ -146,6 +182,9 @@ export default function GoldEvaluationDetailPage() {
     const finalized = await run(async () => {
       if (!goldRate || !ltvPercentage || items.some((item) => !item.rateUsed)) {
         throw new Error('Backend gold rates and LTV are needed for every item.');
+      }
+      if (!customerPresenceConfirmed) {
+        throw new Error('Confirm the customer was present during the gold evaluation and consented to it.');
       }
       if (dirty || !record?.evaluation) await saveDraft();
       const result = await finalizeEvaluation(id);
@@ -205,7 +244,7 @@ export default function GoldEvaluationDetailPage() {
     </header>
 
     <section className={card}>
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3"><h2 className={heading}><User className="h-5 w-5" />Customer Information</h2><div className="flex flex-wrap items-center gap-2"><KycVerificationBadge verified={application.kycVerified} /><KYCVerificationButton applicationId={application.id} isDark={isDark} label={application.kycVerified ? 'View KYC' : 'KYC Verification'} /></div></div>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3"><h2 className={heading}><User className="h-5 w-5" />Customer Information</h2><KYCVerificationButton applicationId={application.id} verified={application.kycVerified} isDark={isDark} showDisabledVerification={false} /></div>
       <div className="grid gap-x-6 gap-y-4 text-sm sm:grid-cols-2 lg:grid-cols-4">
         <p><span className="block text-xs text-gray-500">Customer</span><strong>{application.name || '—'}</strong></p>
         <p><span className="block text-xs text-gray-500">Mobile</span><strong>{application.mobile || '—'}</strong></p>
@@ -257,7 +296,7 @@ export default function GoldEvaluationDetailPage() {
         <p className="rounded-lg border border-gold-200 p-3"><span className="block text-xs text-gray-500">Net Gold Weight</span><strong>{totalNet.toFixed(3)} g</strong></p>
         <p className="rounded-lg border border-gold-200 p-3"><span className="block text-xs text-gray-500">Gold Valuation</span><strong>{money(valuation)}</strong></p>
       </div>
-      <div className="mt-4 rounded-xl bg-gold-600 p-4 text-white"><p className="text-sm">Eligible Loan Amount</p><p className="mt-1 text-2xl font-bold">{money(eligible)}</p></div>
+      <div className="mt-4 rounded-xl bg-gold-600 p-4 text-white"><p className="text-sm">LTV Amount</p><p className="mt-1 text-2xl font-bold">{money(eligible)}</p></div>
       {dirty && <p className="mt-3 text-xs text-amber-600">Preview has unsaved changes. Save to confirm the backend calculation.</p>}
       {!record.todayRatesAvailable && evaluation?.status !== 'FINALIZED' && <p className="mt-3 text-sm text-amber-600">Today’s gold rates have not been set.</p>}
       {rateRefreshError && <p role="alert" className="mt-3 text-sm text-red-600">Could not load today’s rates into this draft: {rateRefreshError}</p>}
@@ -268,16 +307,47 @@ export default function GoldEvaluationDetailPage() {
       <label className={`mb-1 block text-xs font-medium ${muted}`} htmlFor="evaluation-remarks">Appraiser remarks</label>
       <textarea id="evaluation-remarks" rows={3} value={remarks} onChange={(event) => { setRemarks(event.target.value); setDirty(true); }}
           className={field} />
+      <div className="mt-5">
+        <span className={`mb-1 block text-xs font-medium ${muted}`}>Gold appraisal certificate <span className="font-normal">(optional)</span></span>
+        {certificate ? (
+          <div className={`flex flex-wrap items-center gap-3 rounded-lg border p-3 text-sm ${isDark ? 'border-gold-700 bg-gray-700/50' : 'border-gold-200 bg-gold-50/50'}`}>
+            <FileText className="h-5 w-5 shrink-0 text-gold-600" />
+            <span className="min-w-0 flex-1 truncate">{certificate.name}</span>
+            <button type="button" onClick={viewCertificate} className="cursor-pointer font-semibold text-gold-600 hover:underline">View</button>
+            {evaluation?.status !== 'FINALIZED' && <button type="button" disabled={busy} onClick={() => { setCertificate(null); setDirty(true); }} aria-label="Remove certificate" className="cursor-pointer text-red-500 disabled:opacity-50"><X className="h-4 w-4" /></button>}
+          </div>
+        ) : evaluation?.status === 'FINALIZED' ? (
+          <p className={`text-sm ${muted}`}>No certificate attached.</p>
+        ) : (
+          <label className={`flex min-h-20 cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed px-3 py-3 text-center text-sm transition-colors ${isDark ? 'border-gold-700 bg-gray-700/40 hover:bg-gray-700' : 'border-gold-300 bg-gray-50 hover:bg-gold-50'} ${busy ? 'pointer-events-none opacity-50' : ''}`}>
+            <Upload className="h-5 w-5 text-gold-600" />
+            <span className="font-medium">Upload certificate</span>
+            <span className={`text-xs ${muted}`}>PDF, PNG or JPEG · Max 5 MB</span>
+            <input type="file" accept="application/pdf,image/png,image/jpeg" disabled={busy} className="sr-only"
+              onChange={(event) => { uploadCertificate(event.target.files?.[0]); event.target.value = ''; }} />
+          </label>
+        )}
+        {certificate?.localFile && <p className="mt-1 flex items-center gap-1 text-xs font-medium text-emerald-600"><Check className="h-3.5 w-3.5" />Uploaded successfully. Save Draft to attach it.</p>}
+      </div>
+      <label className={`mt-5 flex items-start gap-3 rounded-lg border p-3 text-sm ${isDark ? 'border-gold-700 bg-gray-700/40' : 'border-gold-200 bg-gold-50/50'}`}>
+        <input type="checkbox" checked={customerPresenceConfirmed} disabled={busy || evaluation?.status === 'FINALIZED'}
+          onChange={(event) => { setCustomerPresenceConfirmed(event.target.checked); setDirty(true); }}
+          className="mt-0.5 h-4 w-4 shrink-0 accent-gold-600" />
+        <span>I confirm that the customer was present during the gold evaluation and consented to it. <span className="text-red-500">*</span>
+          <span className={`mt-1 block text-xs ${muted}`}>Required before finalising the gold evaluation.</span>
+        </span>
+      </label>
     </section>
     </div>
     <div className="flex flex-col gap-3 pt-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end">
       <button type="button" onClick={navigateBack} className={`cursor-pointer rounded px-6 py-2.5 text-center font-medium transition-colors ${isDark ? 'border border-gray-600 bg-gray-700 text-white hover:bg-gray-600' : 'border border-gray-300 bg-gray-200 text-gray-800 hover:bg-gray-300'}`}>Cancel</button>
       <button type="button" disabled={busy} onClick={() => run(saveDraft, 'Evaluation draft saved')}
         className={`cursor-pointer rounded border px-6 py-2.5 font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${isDark ? 'border-gold-500 text-gold-300 hover:bg-gold-500/10' : 'border-gold-500 text-gold-700 hover:bg-gold-50'}`}>Save Draft</button>
-      <button type="button" disabled={busy || !application.kycVerified || application.status !== 'GOLD_EVALUATION' || !record.todayRatesAvailable || (evaluation?.status === 'DRAFT' && evaluation.goldRateSettingId !== record.currentRateSettingId) || !goldRate || !ltvPercentage || items.some((item) => !item.rateUsed)} onClick={finalize}
+      <button type="button" disabled={busy || !customerPresenceConfirmed || !application.kycVerified || application.status !== 'GOLD_EVALUATION' || !record.todayRatesAvailable || (evaluation?.status === 'DRAFT' && evaluation.goldRateSettingId !== record.currentRateSettingId) || !goldRate || !ltvPercentage || items.some((item) => !item.rateUsed)} onClick={finalize}
         className="inline-flex cursor-pointer items-center justify-center gap-2 rounded bg-gradient-to-r from-gold-500 to-gold-600 px-8 py-2.5 font-semibold text-white shadow-lg transition-all hover:from-gold-600 hover:to-gold-700 disabled:cursor-not-allowed disabled:opacity-50"><Check className="h-4 w-4" />Gold Evaluated</button>
     </div>
     {!application.kycVerified && <p className="text-right text-xs text-amber-600">Verify KYC before completing the evaluation.</p>}
+    {!customerPresenceConfirmed && application.status === 'GOLD_EVALUATION' && evaluation?.status !== 'FINALIZED' && <p className="text-right text-xs text-amber-600">Confirm customer presence and consent before finalising.</p>}
     {(!goldRate || !ltvPercentage || items.some((item) => !item.rateUsed)) && <p className="text-right text-xs text-amber-600">Backend gold rates by purity and LTV are needed to complete the evaluation.</p>}
     {busy && <RefreshCw role="status" aria-label="Saving evaluation" className="ml-auto h-5 w-5 animate-spin text-gold-600" />}
     </div>

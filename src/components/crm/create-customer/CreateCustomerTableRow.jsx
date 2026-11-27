@@ -64,6 +64,7 @@ export default function CreateCustomerTableRow({ application, index, isDark, onS
       <td className={cellStyle}>
         <KYCVerificationButton
           applicationId={application.id}
+          verified={application.kycVerified}
           isDark={isDark}
         />
       </td>
