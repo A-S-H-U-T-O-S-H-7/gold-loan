@@ -3,7 +3,6 @@
 import Link from 'next/link';
 import { FileText } from 'lucide-react';
 import CallButton from '@/components/crm/ui/CallButton';
-import KycVerificationBadge from '@/components/crm/ui/KycVerificationBadge';
 import KYCVerificationButton from '@/components/crm/action-buttons/KYCVerificationButton';
 import ApplicationStatusButton from '@/components/crm/application-status/ApplicationStatusButton';
 import GoldEvaluateButton from '@/components/crm/action-buttons/GoldEvalutionButton';
@@ -59,7 +58,6 @@ export default function LoanOfferTableRow({ application, index, isDark, onStatus
       </td>
       <td className={cell}>
         <div className="flex flex-col items-center gap-2">
-          <KycVerificationBadge verified={application.kycVerified} />
           <KYCVerificationButton
             applicationId={application.id}
             verified={application.kycVerified}

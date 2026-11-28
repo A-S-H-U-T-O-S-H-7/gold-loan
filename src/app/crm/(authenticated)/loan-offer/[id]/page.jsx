@@ -1,12 +1,11 @@
 'use client';
 
-import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import { ArrowLeft, ClipboardList, Coins, Download, FileText, History, MessageSquareText, Plus, Printer, Trash2, User } from 'lucide-react';
 import toast from 'react-hot-toast';
 import StatusBadge from '@/components/crm/ui/StatusBadge';
-import GoldEvaluateButton from '@/components/crm/action-buttons/GoldEvalutionButton';
+import RepaymentPreview from '@/components/crm/loan-offer/RepaymentPreview';
 import { useThemeStore } from '@/lib/store/useThemeStore';
 import { getApplicationOffer, saveApplicationOffer, recordOfferDecision } from '@/lib/services/loanOfferApplicationService';
 
@@ -153,13 +152,7 @@ export default function LoanOfferDetailPage() {
       {data.correctionNote && <p className={`rounded-lg border p-3 text-sm ${isDark ? 'border-amber-700 bg-amber-950/30 text-amber-200' : 'border-amber-300 bg-amber-50 text-amber-900'}`}><strong>Manager correction note:</strong> {data.correctionNote}</p>}
 
       <section className={card}>
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <h2 className={heading}><User className="h-5 w-5" />Customer Information</h2>
-          <div className="flex flex-wrap gap-2">
-            <GoldEvaluateButton applicationId={id} evaluated={data.evaluation?.status === 'FINALIZED'} isDark={isDark} />
-            <Link href={`/crm/kyc/${id}`} className={`inline-flex cursor-pointer items-center rounded-lg border px-3 py-2 text-sm font-semibold transition-colors ${isDark ? 'border-gold-600/40 bg-gold-600/10 text-gold-300 hover:bg-gold-600/20' : 'border-gold-200 bg-gold-50 text-gold-700 hover:bg-gold-100'}`}>View KYC</Link>
-          </div>
-        </div>
+        <h2 className={`${heading} mb-4`}><User className="h-5 w-5" />Customer Information</h2>
         <div className="grid gap-x-6 gap-y-4 text-sm sm:grid-cols-2 lg:grid-cols-4">
           <p><span className={`block text-xs ${muted}`}>Application No.</span><strong>{data.application.applicationNo || '—'}</strong></p>
           <p><span className={`block text-xs ${muted}`}>Customer</span><strong>{data.application.name || '—'}</strong></p>
@@ -174,7 +167,7 @@ export default function LoanOfferDetailPage() {
           <p className={subCard}><span className={`block text-xs ${muted}`}>Status</span><strong>{data.evaluation?.status || 'Missing'}</strong></p>
           <p className={subCard}><span className={`block text-xs ${muted}`}>Net Weight</span><strong>{data.evaluation?.totalNetWeight ?? '—'} g</strong></p>
           <p className={subCard}><span className={`block text-xs ${muted}`}>Gold Valuation</span><strong>{money(data.evaluation?.totalValuation)}</strong></p>
-          <p className="rounded-lg bg-gold-600 p-3 text-white"><span className="block text-xs text-gold-50">Eligible Loan Amount</span><strong className="text-lg">{money(eligible)}</strong></p>
+          <p className="rounded-lg bg-gold-600 p-3 text-white"><span className="block text-xs text-gold-50">LTV Amount</span><strong className="text-lg">{money(eligible)}</strong></p>
         </div>
         {data.evaluation?.items?.length > 0 && <p className={`mt-4 text-sm ${muted}`}>{data.evaluation.items.map((item) => `${item.itemType || 'Gold'} · ${item.purity || '-'} · ${item.netWeight ?? '-'}g`).join(' | ')}</p>}
       </section>
@@ -189,17 +182,42 @@ export default function LoanOfferDetailPage() {
           </div>
         </div>
         <p className={`text-xs ${muted}`}>Save the offer first, then open the PDF and use the browser Print control for the customer to sign. Printing does not record acceptance or decline.</p>
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          <label>{title('Eligible Amount')}<input className={input} value={money(eligible)} readOnly /></label>
-          <label>{title('Offered Loan Amount', true)}<input className={input} type="number" min="0.01" step="0.01" max={eligible} required disabled={!canEdit || busy} value={form.offeredAmount} onChange={(event) => set('offeredAmount', event.target.value)} /></label>
-          <label>{title('Interest Rate (%)', true)}<input className={input} type="number" min="0" max="100" step="0.01" required disabled={!canEdit || busy} value={form.interestRate} onChange={(event) => set('interestRate', event.target.value)} /></label>
-          <label>{title('Interest Rate Period', true)}<select className={input} disabled={!canEdit || busy} value={form.interestRatePeriod} onChange={(event) => set('interestRatePeriod', event.target.value)}><option value="ANNUAL">Annual</option><option value="MONTHLY">Monthly</option></select></label>
-          <label>{title('Tenure', true)}<input className={input} type="number" min="1" max="600" step="1" required disabled={!canEdit || busy} value={form.tenureValue} onChange={(event) => set('tenureValue', event.target.value)} /></label>
-          <label>{title('Tenure Unit', true)}<select className={input} disabled={!canEdit || busy} value={form.tenureUnit} onChange={(event) => set('tenureUnit', event.target.value)}><option value="MONTHS">Months</option><option value="YEARS">Years</option></select></label>
-          <label>{title('Repayment Mode', true)}<select className={input} disabled={!canEdit || busy} value={form.repaymentMode} onChange={(event) => set('repaymentMode', event.target.value)}><option value="BULLET">Bullet</option><option value="MONTHLY_INTEREST">Monthly Interest</option><option value="EMI">EMI</option></select></label>
-          <label>{title('Processing Fee Type', true)}<select className={input} disabled={!canEdit || busy} value={form.processingFeeType} onChange={(event) => set('processingFeeType', event.target.value)}><option value="PERCENT">Percentage</option><option value="FIXED">Fixed amount</option></select></label>
-          <label>{title(`Processing Fee ${form.processingFeeType === 'PERCENT' ? '(%)' : '(₹)'}`, true)}<input className={input} type="number" min="0" max={form.processingFeeType === 'PERCENT' ? 100 : undefined} step="0.01" required disabled={!canEdit || busy} value={form.processingFeeValue} onChange={(event) => set('processingFeeValue', event.target.value)} /></label>
+        <div className={`overflow-hidden rounded-xl border ${isDark ? 'border-gray-600 bg-gray-900/30' : 'border-gold-200 bg-white'}`}>
+          <div className="grid md:grid-cols-2 lg:grid-cols-4">
+            <div className={`min-w-0 p-4 lg:p-5 ${isDark ? 'border-gray-700' : 'border-gold-100'} border-b md:border-r lg:border-b-0`}>
+              <p className={`text-xs font-semibold uppercase tracking-wide ${muted}`}>01 · Loan eligibility</p>
+              <p className={`mt-3 text-xs ${muted}`}>LTV amount</p>
+              <p className={`mt-1 text-2xl font-bold tabular-nums ${isDark ? 'text-gold-300' : 'text-gold-700'}`}>{money(eligible)}</p>
+              <p className={`mt-2 text-xs ${muted}`}>Maximum amount you can offer</p>
+            </div>
+            <div className={`min-w-0 p-4 lg:p-5 ${isDark ? 'border-gray-700' : 'border-gold-100'} border-b lg:border-r lg:border-b-0`}>
+              <p className={`mb-3 text-xs font-semibold uppercase tracking-wide ${muted}`}>02 · Loan duration</p>
+              <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-2">
+                <label className="min-w-0">{title('Tenure', true)}<input className={input} type="number" min="1" max={form.tenureUnit === 'YEARS' ? 50 : 600} step="1" required disabled={!canEdit || busy} value={form.tenureValue} onChange={(event) => set('tenureValue', event.target.value)} /></label>
+                <label className="min-w-0">{title('Unit', true)}<select className={input} disabled={!canEdit || busy} value={form.tenureUnit} onChange={(event) => set('tenureUnit', event.target.value)}><option value="MONTHS">Months</option><option value="YEARS">Years</option></select></label>
+              </div>
+            </div>
+            <div className={`min-w-0 p-4 lg:p-5 ${isDark ? 'border-gray-700' : 'border-gold-100'} border-b md:border-b-0 md:border-r`}>
+              <p className={`mb-3 text-xs font-semibold uppercase tracking-wide ${muted}`}>03 · Interest</p>
+              <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-2">
+                <label className="min-w-0">{title('Rate (%)', true)}<input className={input} type="number" min="0" max="100" step="0.01" required disabled={!canEdit || busy} value={form.interestRate} onChange={(event) => set('interestRate', event.target.value)} /></label>
+                <label className="min-w-0">{title('Period', true)}<select className={input} disabled={!canEdit || busy} value={form.interestRatePeriod} onChange={(event) => set('interestRatePeriod', event.target.value)}><option value="ANNUAL">Annual</option><option value="MONTHLY">Monthly</option></select></label>
+              </div>
+            </div>
+            <div className="min-w-0 p-4 lg:p-5">
+              <p className={`mb-3 text-xs font-semibold uppercase tracking-wide ${muted}`}>04 · Processing fee</p>
+              <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-2">
+                <label className="min-w-0">{title(form.processingFeeType === 'PERCENT' ? 'Fee (%)' : 'Fee (₹)', true)}<input className={input} type="number" min="0" max={form.processingFeeType === 'PERCENT' ? 100 : undefined} step="0.01" required disabled={!canEdit || busy} value={form.processingFeeValue} onChange={(event) => set('processingFeeValue', event.target.value)} /></label>
+                <label className="min-w-0">{title('Type', true)}<select className={input} disabled={!canEdit || busy} value={form.processingFeeType} onChange={(event) => set('processingFeeType', event.target.value)}><option value="PERCENT">Percent</option><option value="FIXED">Fixed ₹</option></select></label>
+              </div>
+            </div>
+          </div>
+          <div className={`grid gap-4 border-t p-4 md:grid-cols-2 lg:p-5 ${isDark ? 'border-gray-700 bg-gray-800/50' : 'border-gold-200 bg-gold-50/50'}`}>
+            <label className="block">{title('Offered amount (₹)', true)}<input className={input} type="number" min="0.01" step="0.01" max={eligible} required disabled={!canEdit || busy} value={form.offeredAmount} onChange={(event) => set('offeredAmount', event.target.value)} /></label>
+            <label className="block">{title('How will the customer repay?', true)}<select className={input} disabled={!canEdit || busy} value={form.repaymentMode} onChange={(event) => set('repaymentMode', event.target.value)}><option value="BULLET">Bullet · One payment at maturity</option><option value="MONTHLY_INTEREST">Monthly interest · Principal at maturity</option><option value="EMI">EMI · Monthly principal + interest</option></select></label>
+          </div>
         </div>
+        <RepaymentPreview form={form} isDark={isDark} />
 
         <div>
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
