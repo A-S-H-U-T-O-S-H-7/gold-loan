@@ -8,6 +8,7 @@ import StatusBadge from '@/components/crm/ui/StatusBadge';
 import RepaymentPreview from '@/components/crm/loan-offer/RepaymentPreview';
 import { useThemeStore } from '@/lib/store/useThemeStore';
 import { getApplicationOffer, saveApplicationOffer, recordOfferDecision } from '@/lib/services/loanOfferApplicationService';
+import { calculateOfferEligibility } from '@/lib/utils/offerEligibility';
 
 const empty = { offeredAmount: '', interestRate: '', interestRatePeriod: 'ANNUAL', tenureValue: '', tenureUnit: 'MONTHS', repaymentMode: 'BULLET', processingFeeType: 'PERCENT', processingFeeValue: '0', charges: [], remark: '' };
 const money = (value) => `₹${Number(value || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -47,10 +48,12 @@ export default function LoanOfferDetailPage() {
   useEffect(() => { if (id) load(); }, [id, load]);
 
   const current = data?.currentOffer;
-  const eligible = Number(data?.evaluation?.eligibleAmount || 0);
+  const ltvAmount = Number(data?.evaluation?.eligibleAmount || 0);
+  const eligible = calculateOfferEligibility(ltvAmount, form.interestRate, form.interestRatePeriod, form.tenureValue, form.tenureUnit, form.repaymentMode);
   const dirty = current && JSON.stringify(form) !== JSON.stringify(termsFrom(current));
   const principal = Number(form.offeredAmount || 0);
   const fee = form.processingFeeType === 'PERCENT' ? principal * Number(form.processingFeeValue || 0) / 100 : Number(form.processingFeeValue || 0);
+  const offerExceedsEligibility = form.offeredAmount !== '' && eligible !== null && principal > eligible;
   const upfrontCharges = form.charges.reduce((sum, charge) => sum + (charge.deductedUpfront ? Number(charge.amount || 0) : 0), 0);
   const deductions = fee + upfrontCharges;
   const canEdit = data?.application?.status === 'LOAN_OFFER';
@@ -66,7 +69,8 @@ export default function LoanOfferDetailPage() {
 
   async function save(event) {
     event.preventDefault();
-    if (principal > eligible) { setError('Offered amount cannot exceed eligibility.'); return; }
+    if (eligible === null) { setError('Enter a valid interest rate and tenure to calculate eligibility.'); return; }
+    if (principal > eligible) { setError('Offered amount cannot exceed the eligible amount.'); return; }
     setBusy(true); setError('');
     try {
       await saveApplicationOffer(id, { ...form, expectedOfferId: current?.id ?? null });
@@ -167,14 +171,15 @@ export default function LoanOfferDetailPage() {
           <p className={subCard}><span className={`block text-xs ${muted}`}>Status</span><strong>{data.evaluation?.status || 'Missing'}</strong></p>
           <p className={subCard}><span className={`block text-xs ${muted}`}>Net Weight</span><strong>{data.evaluation?.totalNetWeight ?? '—'} g</strong></p>
           <p className={subCard}><span className={`block text-xs ${muted}`}>Gold Valuation</span><strong>{money(data.evaluation?.totalValuation)}</strong></p>
-          <p className="rounded-lg bg-gold-600 p-3 text-white"><span className="block text-xs text-gold-50">LTV Amount</span><strong className="text-lg">{money(eligible)}</strong></p>
+          <p className="rounded-lg bg-gold-600 p-3 text-white"><span className="block text-xs text-gold-50">LTV Amount</span><strong className="text-lg">{money(ltvAmount)}</strong></p>
         </div>
         {data.evaluation?.items?.length > 0 && <p className={`mt-4 text-sm ${muted}`}>{data.evaluation.items.map((item) => `${item.itemType || 'Gold'} · ${item.purity || '-'} · ${item.netWeight ?? '-'}g`).join(' | ')}</p>}
       </section>
 
-      <form onSubmit={save} className={`${card} space-y-5`}>
+      <form onSubmit={save} className="space-y-6">
+        <section className={`${card} space-y-5`} aria-labelledby="loan-offer-heading">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className={heading}><FileText className="h-5 w-5" />Offer Terms</h2>
+          <h2 id="loan-offer-heading" className={heading}><FileText className="h-5 w-5" />Loan Offer</h2>
           <div className="flex flex-wrap items-center gap-2">
             <span className={`rounded-full px-3 py-1 text-xs font-semibold ${isDark ? 'bg-gold-700/30 text-gold-300' : 'bg-gold-100 text-gold-700'}`}>{current ? `Version ${current.version} · ${label(current.decision)}` : 'New offer'}</span>
             <button type="button" disabled={!current || dirty || busy || pdfBusy} onClick={() => generatePdf('download')} className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-gold-500 px-3 py-2 text-xs font-semibold text-gold-700 hover:bg-gold-50 disabled:cursor-not-allowed disabled:opacity-50"><Download className="h-4 w-4" />Download PDF</button>
@@ -186,9 +191,9 @@ export default function LoanOfferDetailPage() {
           <div className="grid md:grid-cols-2 lg:grid-cols-4">
             <div className={`min-w-0 p-4 lg:p-5 ${isDark ? 'border-gray-700' : 'border-gold-100'} border-b md:border-r lg:border-b-0`}>
               <p className={`text-xs font-semibold uppercase tracking-wide ${muted}`}>01 · Loan eligibility</p>
-              <p className={`mt-3 text-xs ${muted}`}>LTV amount</p>
-              <p className={`mt-1 text-2xl font-bold tabular-nums ${isDark ? 'text-gold-300' : 'text-gold-700'}`}>{money(eligible)}</p>
-              <p className={`mt-2 text-xs ${muted}`}>Maximum amount you can offer</p>
+              <p className={`mt-3 text-xs ${muted}`}>Eligible amount · Maximum offer</p>
+              <p className={`mt-1 text-2xl font-bold tabular-nums ${isDark ? 'text-gold-300' : 'text-gold-700'}`}>{eligible === null ? '—' : money(eligible)}</p>
+              <p className={`mt-2 text-xs ${muted}`}>{form.repaymentMode === 'BULLET' ? 'For bullet repayment: LTV amount ÷ (1 + interest over the full tenure).' : 'For monthly repayments: principal is limited to the LTV amount.'} Rounded down to a whole rupee.</p>
             </div>
             <div className={`min-w-0 p-4 lg:p-5 ${isDark ? 'border-gray-700' : 'border-gold-100'} border-b lg:border-r lg:border-b-0`}>
               <p className={`mb-3 text-xs font-semibold uppercase tracking-wide ${muted}`}>02 · Loan duration</p>
@@ -207,18 +212,15 @@ export default function LoanOfferDetailPage() {
             <div className="min-w-0 p-4 lg:p-5">
               <p className={`mb-3 text-xs font-semibold uppercase tracking-wide ${muted}`}>04 · Processing fee</p>
               <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-2">
-                <label className="min-w-0">{title(form.processingFeeType === 'PERCENT' ? 'Fee (%)' : 'Fee (₹)', true)}<input className={input} type="number" min="0" max={form.processingFeeType === 'PERCENT' ? 100 : undefined} step="0.01" required disabled={!canEdit || busy} value={form.processingFeeValue} onChange={(event) => set('processingFeeValue', event.target.value)} /></label>
+                <label className="min-w-0">{title(form.processingFeeType === 'PERCENT' ? 'Fee (%)' : 'Fee (₹)', true)}<input className={input} type="number" min="0" max={form.processingFeeType === 'PERCENT' ? 100 : undefined} step="0.01" required disabled={!canEdit || busy} value={form.processingFeeValue} onChange={(event) => set('processingFeeValue', event.target.value)} />{form.processingFeeType === 'PERCENT' && <span className={`mt-1 block text-xs ${muted}`}>Fee amount: {money(fee)}</span>}</label>
                 <label className="min-w-0">{title('Type', true)}<select className={input} disabled={!canEdit || busy} value={form.processingFeeType} onChange={(event) => set('processingFeeType', event.target.value)}><option value="PERCENT">Percent</option><option value="FIXED">Fixed ₹</option></select></label>
               </div>
             </div>
           </div>
-          <div className={`grid gap-4 border-t p-4 md:grid-cols-2 lg:p-5 ${isDark ? 'border-gray-700 bg-gray-800/50' : 'border-gold-200 bg-gold-50/50'}`}>
-            <label className="block">{title('Offered amount (₹)', true)}<input className={input} type="number" min="0.01" step="0.01" max={eligible} required disabled={!canEdit || busy} value={form.offeredAmount} onChange={(event) => set('offeredAmount', event.target.value)} /></label>
-            <label className="block">{title('How will the customer repay?', true)}<select className={input} disabled={!canEdit || busy} value={form.repaymentMode} onChange={(event) => set('repaymentMode', event.target.value)}><option value="BULLET">Bullet · One payment at maturity</option><option value="MONTHLY_INTEREST">Monthly interest · Principal at maturity</option><option value="EMI">EMI · Monthly principal + interest</option></select></label>
+          <div className={`border-t p-4 lg:p-5 ${isDark ? 'border-gray-700 bg-gray-800/50' : 'border-gold-200 bg-gold-50/50'}`}>
+            <label className="block max-w-md">{title('Offered amount (₹)', true)}<input className={`${input} ${offerExceedsEligibility ? 'border-red-500 focus:border-red-500 focus:ring-red-500/20' : ''}`} type="number" min="0.01" step="0.01" max={eligible ?? undefined} required disabled={!canEdit || busy} aria-invalid={offerExceedsEligibility} aria-describedby={offerExceedsEligibility ? 'offered-amount-error' : undefined} value={form.offeredAmount} onChange={(event) => set('offeredAmount', event.target.value)} />{offerExceedsEligibility && <span id="offered-amount-error" role="alert" className="mt-1 block text-sm text-red-500">Offered amount cannot exceed the eligible amount of {money(eligible)}.</span>}</label>
           </div>
         </div>
-        <RepaymentPreview form={form} isDark={isDark} />
-
         <div>
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <h3 className={`flex items-center gap-2 font-semibold ${isDark ? 'text-gold-400' : 'text-gold-600'}`}><ClipboardList className="h-4 w-4" />Other Charges</h3>
@@ -235,16 +237,23 @@ export default function LoanOfferDetailPage() {
           </div>
         </div>
 
-        <label className="block">{title('Remark')}<textarea className={input} rows={3} maxLength={1000} disabled={!canEdit || busy} value={form.remark} onChange={(event) => set('remark', event.target.value)} /></label>
         <div className="grid gap-3 sm:grid-cols-3">
           <p className={subCard}><span className={`block text-xs ${muted}`}>Loan Principal</span><strong className="text-lg">{money(principal)}</strong></p>
           <p className={subCard}><span className={`block text-xs ${muted}`}>Upfront Deductions</span><strong className="text-lg">{money(deductions)}</strong></p>
           <p className="rounded-lg bg-gold-600 p-3 text-white"><span className="block text-xs text-gold-50">Net Payout</span><strong className="text-lg">{money(principal - deductions)}</strong></p>
         </div>
         <p className={`text-sm ${muted}`}>Processing fee: {money(fee)}. Charges not marked “Deduct upfront” are not subtracted from the payout.</p>
+        </section>
+
+        <section className={`${card} space-y-5`} aria-labelledby="repayment-heading">
+          <h2 id="repayment-heading" className={heading}><ClipboardList className="h-5 w-5" />Repayment</h2>
+          <label className="block max-w-md">{title('How will the customer repay?', true)}<select className={input} disabled={!canEdit || busy} value={form.repaymentMode} onChange={(event) => set('repaymentMode', event.target.value)}><option value="BULLET">Bullet · One payment at maturity</option><option value="MONTHLY_INTEREST">Monthly interest · Principal at maturity</option><option value="EMI">EMI · Monthly principal + interest</option></select></label>
+          <RepaymentPreview form={form} isDark={isDark} />
+          <label className="block">{title('Remark')}<textarea className={input} rows={3} maxLength={1000} disabled={!canEdit || busy} value={form.remark} onChange={(event) => set('remark', event.target.value)} /></label>
         <div className={`flex justify-end border-t pt-4 ${isDark ? 'border-gray-700' : 'border-gold-200'}`}>
           <button type="submit" disabled={!canEdit || busy || (current && !dirty)} className="cursor-pointer rounded-lg bg-gold-600 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-gold-700 disabled:cursor-not-allowed disabled:opacity-50">{busy ? 'Saving...' : current && current.decision !== 'AWAITING_DECISION' ? 'Save Revised Offer' : 'Save Offer'}</button>
         </div>
+        </section>
       </form>
 
       <section className={`${card} space-y-4`}>

@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react';
 import { CalendarDays, ChevronDown, Info, ReceiptText } from 'lucide-react';
 import { calculateRepaymentSchedule } from '@/lib/utils/repaymentSchedule';
 
-const money = (value) => `₹${Number(value || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const money = (value) => `₹${Number(value || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
 const dateLabel = (date) => date.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
 const localToday = () => {
   const today = new Date();
@@ -32,7 +32,7 @@ export default function RepaymentPreview({ form, isDark }) {
     ? `Pay the full amount on ${last && dateLabel(last.dueDate)}.`
     : mode === 'MONTHLY_INTEREST'
       ? `Pay interest monthly. The final payment of ${money(last?.payment)} includes the principal.`
-      : `Pay each month. The final payment is ${money(last?.payment)} after rounding.`;
+      : `Pay each month. The final EMI is ${money(last?.payment)} to clear the remaining balance.`;
 
   return <section aria-label="Repayment estimate" className={`overflow-hidden rounded-xl border ${isDark ? 'border-gray-600 bg-gray-900/30' : 'border-gold-200 bg-white'}`}>
     <div className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between lg:p-5">
@@ -58,12 +58,12 @@ export default function RepaymentPreview({ form, isDark }) {
           <div className="col-span-2"><span className={`block text-xs ${muted}`}>Last estimated due date</span><strong className="mt-1 block text-sm">{dateLabel(last.dueDate)}</strong></div>
         </div>
       </div>
-      <details className={`group border-t ${isDark ? 'border-gray-700' : 'border-gold-200'}`}>
-        <summary className={`flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-sm font-semibold marker:hidden [&::-webkit-details-marker]:hidden lg:px-5 ${isDark ? 'text-gold-300 hover:bg-gray-800/60' : 'text-gold-700 hover:bg-gold-50'}`}>
-          <span>View payment breakdown <span className={`ml-1 font-normal ${muted}`}>({rows.length} {rows.length === 1 ? 'payment' : 'payments'})</span></span>
-          <ChevronDown className="h-4 w-4 shrink-0 transition-transform group-open:rotate-180" />
+      <details className={`group border-t-2 ${isDark ? 'border-gold-600 bg-gold-900/20' : 'border-gold-400 bg-gold-50'}`}>
+        <summary className={`flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-4 marker:hidden [&::-webkit-details-marker]:hidden lg:px-5 ${isDark ? 'hover:bg-gold-900/40' : 'hover:bg-gold-100'} focus-visible:outline-2 focus-visible:outline-gold-500`}>
+          <span className="flex items-center gap-3"><span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${isDark ? 'bg-gold-700/40 text-gold-300' : 'bg-gold-200 text-gold-800'}`}><ReceiptText className="h-5 w-5" /></span><span><strong className={`block text-sm ${isDark ? 'text-gold-200' : 'text-gold-900'}`}>Payment schedule · {rows.length} {rows.length === 1 ? 'payment' : 'payments'}</strong><span className={`block text-xs ${muted}`}>See every due date, principal and interest amount</span></span></span>
+          <span className="flex shrink-0 items-center gap-2 rounded-lg bg-gold-600 px-3 py-2 text-xs font-bold text-white"><span className="group-open:hidden">Show table</span><span className="hidden group-open:inline">Hide table</span><ChevronDown className="h-4 w-4 transition-transform group-open:rotate-180" /></span>
         </summary>
-        <div className={`flex items-start gap-2 border-t px-4 py-3 text-xs lg:px-5 ${isDark ? 'border-gray-700 bg-gray-800/40 text-gray-300' : 'border-gold-100 bg-gold-50/50 text-gray-600'}`}><Info className="mt-0.5 h-4 w-4 shrink-0" /><span>Dates are estimates from the selected date. The final payment may vary slightly because of rounding. Fees and other charges are excluded.</span></div>
+        <div className={`flex items-start gap-2 border-t px-4 py-3 text-xs lg:px-5 ${isDark ? 'border-gray-700 bg-gray-800/40 text-gray-300' : 'border-gold-200 bg-white text-gray-600'}`}><Info className="mt-0.5 h-4 w-4 shrink-0" /><span>Dates are estimates from the selected date. EMI installments are rounded to whole rupees; the final EMI clears the balance. Fees and other charges are excluded.</span></div>
         <div className="max-h-80 overflow-auto">
           <table className="w-full min-w-[640px] text-left text-sm">
             <thead className={`sticky top-0 ${isDark ? 'bg-gray-800 text-gray-200' : 'bg-gold-100 text-gray-700'}`}><tr><th className="px-4 py-2.5">Payment</th><th className="px-4 py-2.5">Estimated due</th><th className="px-4 py-2.5 text-right">Principal</th><th className="px-4 py-2.5 text-right">Interest</th><th className="px-4 py-2.5 text-right">Amount due</th><th className="px-4 py-2.5 text-right">Balance</th></tr></thead>

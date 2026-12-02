@@ -1,4 +1,5 @@
 const roundMoney = (value) => Math.round((value + Number.EPSILON) * 100) / 100;
+const roundRupee = (value) => Math.round(value + Number.EPSILON);
 
 export function addMonths(dateString, months) {
   const [year, month, day] = dateString.split('-').map(Number);
@@ -17,7 +18,7 @@ export function calculateRepaymentSchedule({ amount, interestRate, interestRateP
 
   const monthlyRate = rate / (interestRatePeriod === 'MONTHLY' ? 100 : 1200);
   const emi = repaymentMode === 'EMI'
-    ? roundMoney(monthlyRate === 0 ? principal / months : principal * monthlyRate / (1 - Math.pow(1 + monthlyRate, -months)))
+    ? roundRupee(monthlyRate === 0 ? principal / months : principal * monthlyRate / (1 - Math.pow(1 + monthlyRate, -months)))
     : 0;
   const rows = [];
   let balance = roundMoney(principal);
@@ -29,7 +30,7 @@ export function calculateRepaymentSchedule({ amount, interestRate, interestRateP
       ? (month === months ? roundMoney(principal * monthlyRate * months) : 0)
       : repaymentMode === 'MONTHLY_INTEREST' && month === months
         ? roundMoney(principal * monthlyRate * months - totalInterest)
-        : roundMoney(balance * monthlyRate);
+        : repaymentMode === 'EMI' ? roundRupee(balance * monthlyRate) : roundMoney(balance * monthlyRate);
     const principalPaid = repaymentMode === 'BULLET' || repaymentMode === 'MONTHLY_INTEREST'
       ? (month === months ? balance : 0)
       : (month === months ? balance : Math.min(balance, Math.max(0, roundMoney(emi - interest))));
