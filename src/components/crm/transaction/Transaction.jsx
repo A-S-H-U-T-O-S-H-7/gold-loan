@@ -89,6 +89,7 @@ export default function TransactionPage() {
         attemptedAt,
         transactionReference: form.transactionReference.trim(),
         sendingAccountReference: form.bank.accountReference,
+        sendingAccountName: form.bank.accountHolderName,
       });
       toast.success('Transfer recorded. The loan is now in Manage Loans.');
       setSelected(null);

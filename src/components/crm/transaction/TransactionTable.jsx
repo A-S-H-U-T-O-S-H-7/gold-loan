@@ -5,20 +5,28 @@ import Pagination from '@/components/crm/ui/Pagination';
 import TransactionTableRow from '@/components/crm/transaction/TransactionTableRow';
 
 const tableHeaders = [
+  { key: 'serial', label: 'SN', width: '65px' },
+  { key: 'loanNo', label: 'Loan No.', width: '150px' },
   { key: 'applicationNo', label: 'Application No.', width: '150px' },
   { key: 'call', label: 'Call', width: '90px' },
   { key: 'branchName', label: 'Branch', width: '140px' },
   { key: 'name', label: 'Customer Name', width: '160px' },
   { key: 'mobile', label: 'Mobile', width: '130px' },
+  { key: 'disbursedAt', label: 'Disbursed Date', width: '145px' },
+  { key: 'transactionReference', label: 'Transaction Ref. No.', width: '180px' },
+  { key: 'transferDate', label: 'Transaction Date', width: '155px' },
   { key: 'loanAmount', label: 'Sanctioned Amount', width: '150px' },
   { key: 'deductionAmount', label: 'Deductions', width: '130px' },
   { key: 'transferAmount', label: 'Disbursed Amount', width: '150px' },
-  { key: 'bank', label: 'Customer Bank', width: '170px' },
-  { key: 'transferMethod', label: 'Transfer Method', width: '140px' },
-  { key: 'transactionReference', label: 'Transaction ID / UTR', width: '180px' },
+  { key: 'senderAccount', label: 'Sender Bank / Account (Debit)', width: '200px' },
+  { key: 'senderName', label: 'Sender Account Holder', width: '180px' },
+  { key: 'beneficiaryName', label: 'Beneficiary Name', width: '180px' },
+  { key: 'beneficiaryBank', label: 'Beneficiary Bank', width: '160px' },
+  { key: 'beneficiaryIfsc', label: 'Beneficiary IFSC', width: '145px' },
+  { key: 'beneficiaryAccount', label: 'Beneficiary Account No.', width: '180px' },
+  { key: 'narration', label: 'Transaction Narration', width: '180px' },
   { key: 'transferStatus', label: 'Transfer Status', width: '140px' },
-  { key: 'transferDate', label: 'Transaction Date', width: '170px' },
-  { key: 'actions', label: 'Actions', width: '140px' },
+  { key: 'actions', label: 'Transaction', width: '140px' },
 ];
 
 export default function TransactionTable({ list, isDark, onAction }) {
@@ -33,7 +41,7 @@ export default function TransactionTable({ list, isDark, onAction }) {
         : 'border-gold-300 bg-white shadow-gold-500/10'
     }`}>
       <div className="max-w-full overflow-x-auto overscroll-x-contain" role="region" aria-label="Transactions table, scroll horizontally to view all columns" tabIndex={0}>
-        <table className="w-full min-w-max" style={{ minWidth: '2010px' }}>
+        <table className="w-full min-w-max">
           <thead className={`border-b-2 ${
             isDark
               ? 'border-gold-600/50 bg-gradient-to-r from-gray-900 to-gray-800'
@@ -52,7 +60,7 @@ export default function TransactionTable({ list, isDark, onAction }) {
               <TransactionTableRow
                 key={transaction.id}
                 transaction={transaction}
-                index={index}
+                index={(list.page - 1) * list.perPage + index}
                 isDark={isDark}
                 onAction={onAction}
               />
