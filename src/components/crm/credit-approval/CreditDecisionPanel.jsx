@@ -36,7 +36,7 @@ export default function CreditDecisionPanel({
 
       {!canReview && (
         <p className="mt-3 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-500">
-          Verify KYC, finalise the gold evaluation and accept the current offer before reviewing.
+          Verify KYC, finalise the gold evaluation, accept the current offer, and complete Sanction before reviewing.
         </p>
       )}
 

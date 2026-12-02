@@ -17,4 +17,4 @@ export async function uploadReceipt(disbursementId, file) {
   return response.data.fileKey;
 }
 export async function recordManualTransfer(disbursementId, payload) { return (await api.post(`/crm/disbursements/manual-transfer/${disbursementId}`, payload)).data; }
-export async function getPaymentDocument(path) { return api.get(path, { responseType: 'blob' }); }
+export async function getPaymentDocument(path, timeout = 10000) { return api.get(path, { responseType: 'blob', timeout }); }

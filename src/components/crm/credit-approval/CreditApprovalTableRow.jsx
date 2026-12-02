@@ -1,7 +1,6 @@
 'use client';
 
 import CallButton from '@/components/crm/ui/CallButton';
-import KycVerificationBadge from '@/components/crm/ui/KycVerificationBadge';
 import KYCVerificationButton from '@/components/crm/action-buttons/KYCVerificationButton';
 import CreditReviewButton from '@/components/crm/action-buttons/CreditReviewButton';
 import ApplicationStatusButton from '@/components/crm/application-status/ApplicationStatusButton';
@@ -77,7 +76,6 @@ export default function CreditApprovalTableRow({ application, index, isDark, onS
       </td>
       <td className={cell}>
         <div className="flex flex-col items-center gap-2">
-          <KycVerificationBadge verified={application.kycVerified} />
           <KYCVerificationButton
             applicationId={application.id}
             verified={application.kycVerified}

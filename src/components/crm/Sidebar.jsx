@@ -50,16 +50,16 @@ const allMenuItems = [
         permissionKey: 'transaction'
       },
       {
-        name: 'Disbursement',
-        link: '/crm/disbursement',
-        icon: <FaHandHoldingUsd />,
-        permissionKey: 'disbursement'
-      },
-      {
         name: 'Credit Approval',
         link: '/crm/credit-approval',
         icon: <FaShieldAlt />,
         permissionKey: 'credit_approval'
+      },
+      {
+        name: 'Sanction',
+        link: '/crm/sanction',
+        icon: <FaHandHoldingUsd />,
+        permissionKey: 'disbursement'
       },
       {
         name: 'Loan Offer',

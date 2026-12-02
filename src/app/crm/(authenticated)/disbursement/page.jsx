@@ -1,12 +1,5 @@
-import DisbursementPage from '@/components/crm/disbursement/Disbursement'
-import React from 'react'
+import { redirect } from 'next/navigation';
 
-function page() {
-  return (
-    <div>
-      <DisbursementPage/>
-    </div>
-  )
+export default function Page() {
+  redirect('/crm/sanction');
 }
-
-export default page

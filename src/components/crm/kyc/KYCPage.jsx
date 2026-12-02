@@ -147,7 +147,7 @@ export default function KYCPage() {
     };
   };
 
-  const fallbackPath = { PENDING: '/crm/create-customer', FOLLOW_UP: '/crm/follow-up', REJECTED: '/crm/rejected-applications', GOLD_EVALUATION: '/crm/gold-evaluation', LOAN_OFFER: '/crm/loan-offer', CREDIT_APPROVAL: '/crm/credit-approval' }[application?.status] || '/crm/create-customer';
+  const fallbackPath = { PENDING: '/crm/create-customer', FOLLOW_UP: '/crm/follow-up', REJECTED: '/crm/rejected-applications', GOLD_EVALUATION: '/crm/gold-evaluation', LOAN_OFFER: '/crm/loan-offer', SANCTION: '/crm/sanction', CREDIT_APPROVAL: '/crm/credit-approval' }[application?.status] || '/crm/create-customer';
   const navigateBack = () => {
     if (window.history.length > 1) router.back();
     else router.replace(fallbackPath);

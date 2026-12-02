@@ -30,7 +30,7 @@ function statusOptionsFor(application) {
   const reviewRequired = 'Record a matching credit review decision first.';
 
   return [
-    { value: 'DISBURSE', label: 'Disburse', disabled: decision !== 'APPROVED', disabledReason: reviewRequired },
+    { value: 'READY_FOR_TRANSFER', label: 'Send to Transaction', disabled: decision !== 'APPROVED', disabledReason: reviewRequired },
     { value: 'REJECTED', label: 'Reject', disabled: decision !== 'REJECTED', disabledReason: reviewRequired },
     { value: 'LOAN_OFFER', label: 'Loan Offer', disabled: decision !== 'NEEDS_REVIEW', disabledReason: reviewRequired },
   ];

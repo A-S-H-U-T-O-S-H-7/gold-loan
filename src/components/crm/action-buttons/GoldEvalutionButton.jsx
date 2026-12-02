@@ -5,7 +5,7 @@ import { FileText, Gem } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { getEvaluatedReportPdf } from '@/lib/services/goldEvaluationService';
 
-export default function GoldEvaluateButton({ applicationId, isDark = false, evaluated = false }) {
+export default function GoldEvaluateButton({ applicationId, isDark = false, evaluated = false, showDisabledEvaluate = true }) {
   const [opening, setOpening] = useState(false);
   if (!applicationId) return null;
 
@@ -54,9 +54,9 @@ export default function GoldEvaluateButton({ applicationId, isDark = false, eval
         : 'border-purple-400 bg-gradient-to-r from-purple-100 to-purple-300 text-purple-800 hover:from-purple-200 hover:to-purple-400'} ${opening ? '' : 'cursor-pointer'}`}>
       <FileText className="h-3.5 w-3.5" />{opening ? 'Opening PDF...' : 'Evaluated'}
     </button>
-    <button type="button" disabled className={`${evaluateStyle} w-full cursor-not-allowed opacity-50`}>
+    {showDisabledEvaluate && <button type="button" disabled className={`${evaluateStyle} w-full cursor-not-allowed opacity-50`}>
       <Gem className="h-3.5 w-3.5" />Evaluate
-    </button>
+    </button>}
   </div>;
 
   return <Link href={`/crm/gold-evaluation/${applicationId}`}

@@ -38,6 +38,12 @@ export default function StatusBadge({ status }) {
       text: 'text-indigo-700',
       border: 'border-indigo-300'
     },
+    'SANCTION': {
+      label: 'Sanction',
+      bg: 'bg-amber-50',
+      text: 'text-amber-800',
+      border: 'border-amber-300'
+    },
     'CREDIT_APPROVAL': {
       label: 'Credit Approval',
       bg: 'bg-blue-50',

@@ -57,7 +57,7 @@ export default function LoanOfferPage() {
     <LoanOfferTable list={list} isDark={isDark} onStatusClick={openStatus} />
     <StatusUpdateModal isOpen={Boolean(statusApplication)} application={statusApplication}
       onClose={() => setStatusApplication(null)} onStatusUpdate={updateStatus}
-      statusOptions={[{ value: 'CREDIT_APPROVAL', label: 'Credit Approval', disabled: statusApplication?.offerDecision !== 'ACCEPTED' || !statusApplication?.kycVerified || statusApplication?.evaluationStatus !== 'FINALIZED', disabledReason: 'Accept the current offer and verify KYC and evaluation first.' }, { value: 'REJECTED', label: 'Reject' }]}
+      statusOptions={[{ value: 'SANCTION', label: 'Sanction', disabled: statusApplication?.offerDecision !== 'ACCEPTED' || !statusApplication?.kycVerified || statusApplication?.evaluationStatus !== 'FINALIZED', disabledReason: 'Accept the current offer and verify KYC and evaluation first.' }, { value: 'REJECTED', label: 'Reject' }]}
       isDark={isDark} accent="gold" initialStatus="" requiredRemarkStatuses={['REJECTED']}
       showCurrentStatus showSuccessToast={false} preventSameStatus submitLabel="Confirm Status Change" />
     </div>

@@ -2,7 +2,7 @@
 
 import { FileText } from 'lucide-react';
 import Pagination from '@/components/crm/ui/Pagination';
-import DisbursementTableRow from '@/components/crm/disbursement/DisbursementTableRow';
+import SanctionTableRow from '@/components/crm/sanction/SanctionTableRow';
 
 const tableHeaders = [
   { key: 'applicationNo', label: 'Application No.', width: '150px' },
@@ -12,16 +12,16 @@ const tableHeaders = [
   { key: 'name', label: 'Customer Name', width: '160px' },
   { key: 'mobile', label: 'Mobile', width: '130px' },
   { key: 'email', label: 'Email', width: '200px' },
-  { key: 'approvedLoanAmount', label: 'Approved Loan', width: '150px' },
+  { key: 'approvedLoanAmount', label: 'Offered Loan', width: '150px' },
   { key: 'deductionAmount', label: 'Deductions', width: '130px' },
   { key: 'netPayoutAmount', label: 'Net Payout', width: '150px' },
   { key: 'bank', label: 'Bank Details', width: '170px' },
-  { key: 'preparation', label: 'Preparation', width: '150px' },
+  { key: 'preparation', label: 'Offer Decision', width: '150px' },
   { key: 'status', label: 'Status', width: '130px' },
   { key: 'actions', label: 'Actions', width: '130px' },
 ];
 
-export default function DisbursementTable({ list, isDark, onOpen }) {
+export default function SanctionTable({ list, isDark, onOpen }) {
   const headerStyle = `px-3 py-3 text-center text-sm font-bold border-r last:border-r-0 ${
     isDark ? 'text-gray-100 border-gold-600/40' : 'text-gray-700 border-gold-300/40'
   }`;
@@ -32,7 +32,7 @@ export default function DisbursementTable({ list, isDark, onOpen }) {
         ? 'border-gold-700/50 bg-gray-800 shadow-gold-900/20'
         : 'border-gold-300 bg-white shadow-gold-500/10'
     }`}>
-      <div className="max-w-full overflow-x-auto overscroll-x-contain" role="region" aria-label="Disbursement applications table, scroll horizontally to view all columns" tabIndex={0}>
+      <div className="max-w-full overflow-x-auto overscroll-x-contain" role="region" aria-label="Sanction applications table, scroll horizontally to view all columns" tabIndex={0}>
         <table className="w-full min-w-max" style={{ minWidth: '1970px' }}>
           <thead className={`border-b-2 ${
             isDark
@@ -49,7 +49,7 @@ export default function DisbursementTable({ list, isDark, onOpen }) {
           </thead>
           <tbody>
             {list.applications.map((application, index) => (
-              <DisbursementTableRow
+              <SanctionTableRow
                 key={application.id}
                 application={application}
                 index={index}
@@ -64,7 +64,7 @@ export default function DisbursementTable({ list, isDark, onOpen }) {
       {list.applications.length === 0 && (
         <div className={`flex flex-col items-center gap-4 py-12 text-center ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>
           <FileText className="h-16 w-16 opacity-50" />
-          <p className="text-lg font-medium">{list.loading ? 'Loading applications...' : 'No applications ready for disbursement.'}</p>
+          <p className="text-lg font-medium">{list.loading ? 'Loading applications...' : 'No applications awaiting sanction.'}</p>
         </div>
       )}
 

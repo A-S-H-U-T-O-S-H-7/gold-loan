@@ -6,7 +6,7 @@ import { getKycDocument } from '@/lib/services/applicationKycService';
 
 const documentFields = [['aadhaarFront', 'Aadhaar Front'], ['aadhaarBack', 'Aadhaar Back'], ['panCard', 'PAN Card'], ['photo', 'Photo'], ['addressProof', 'Address Proof']];
 
-export default function CustomerInfoCard({ customerDetails, isDark, defaultShowKyc = false, applicationId, kycHref }) {
+export default function CustomerInfoCard({ customerDetails, isDark, defaultShowKyc = false, highlightKycToggle = false, applicationId, kycHref }) {
   const [showKyc, setShowKyc] = useState(defaultShowKyc);
   const [previews, setPreviews] = useState({});
   const [selectedDocument, setSelectedDocument] = useState(null);
@@ -121,8 +121,12 @@ export default function CustomerInfoCard({ customerDetails, isDark, defaultShowK
         {/* KYC Details - Collapsible */}
         <div className="mt-4 pt-4 border-t border-gold-200/50 dark:border-gold-700/30">
           <button
+            type="button"
             onClick={() => setShowKyc(!showKyc)}
-            className="w-full flex items-center justify-between p-3 rounded-lg hover:bg-gold-50/50 dark:hover:bg-gray-700/50 transition-colors"
+            aria-expanded={showKyc}
+            className={`w-full flex cursor-pointer items-center justify-between rounded-lg border p-3 text-left transition-colors ${highlightKycToggle
+              ? isDark ? 'border-gold-500/70 bg-gold-900/30 hover:bg-gold-900/50' : 'border-gold-400 bg-gold-50 shadow-sm hover:bg-gold-100'
+              : isDark ? 'border-transparent hover:bg-gray-700/50' : 'border-transparent hover:bg-gold-50/50'}`}
           >
             <div className="flex items-center gap-3">
               <FileText className={`w-4 h-4 ${isDark ? 'text-gold-400' : 'text-gold-600'}`} />
@@ -132,7 +136,7 @@ export default function CustomerInfoCard({ customerDetails, isDark, defaultShowK
             </div>
             <div className="flex items-center gap-2">
               <span className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>
-                {showKyc ? 'Hide' : 'Show'} full KYC
+                {showKyc ? 'Hide' : highlightKycToggle ? 'Click to review full KYC' : 'Show'}{showKyc || !highlightKycToggle ? ' full KYC' : ''}
               </span>
               {showKyc ? (
                 <ChevronDown className={`w-4 h-4 ${isDark ? 'text-gray-400' : 'text-gray-500'}`} />

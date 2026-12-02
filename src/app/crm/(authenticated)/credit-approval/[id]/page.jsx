@@ -9,12 +9,14 @@ import CustomerInfoCard from '@/components/crm/gold-evaluation/CustomerInfoCard'
 import CreditReviewHeader from '@/components/crm/credit-approval/CreditReviewHeader';
 import CreditEvaluationSection from '@/components/crm/credit-approval/CreditEvaluationSection';
 import CreditOfferSection from '@/components/crm/credit-approval/CreditOfferSection';
+import CreditSanctionSection from '@/components/crm/credit-approval/CreditSanctionSection';
 import CreditChecklist, { CHECKLIST_ITEMS } from '@/components/crm/credit-approval/CreditChecklist';
 import CreditSummary from '@/components/crm/credit-approval/CreditSummary';
 import CreditDecisionPanel from '@/components/crm/credit-approval/CreditDecisionPanel';
 import CreditReviewHistory from '@/components/crm/credit-approval/CreditReviewHistory';
 import { formatDateTime, reviewLabels } from '@/components/crm/credit-approval/creditReviewLabels';
 import { cardClass } from '@/components/crm/ui/detailStyles';
+import { getDisbursement } from '@/lib/services/crmDisbursementService';
 
 const checkKeys = CHECKLIST_ITEMS.map((item) => item.key);
 const blankChecks = Object.fromEntries(checkKeys.map((key) => [key, false]));
@@ -54,6 +56,8 @@ export default function CreditReviewPage() {
   const isDark = useThemeStore((state) => state.theme) === 'dark';
 
   const [data, setData] = useState(null);
+  const [sanction, setSanction] = useState(null);
+  const [sanctionError, setSanctionError] = useState('');
   const [checks, setChecks] = useState(blankChecks);
   const [remark, setRemark] = useState('');
   const [loading, setLoading] = useState(true);
@@ -67,11 +71,15 @@ export default function CreditReviewPage() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const result = await getCreditReview(id);
+      const [reviewResult, sanctionResult] = await Promise.allSettled([getCreditReview(id), getDisbursement(id)]);
+      if (reviewResult.status === 'rejected') throw reviewResult.reason;
+      const result = reviewResult.value;
       const isExpired = result.currentReview && !result.reviewValid;
       setData(result);
       setChecks(checksFromReview(result.currentReview, result.reviewValid));
       setRemark(isExpired ? '' : result.currentReview?.remark || '');
+      setSanction(sanctionResult.status === 'fulfilled' ? sanctionResult.value : null);
+      setSanctionError(sanctionResult.status === 'rejected' ? errorText(sanctionResult.reason, 'Could not load Sanction details.') : '');
     } catch (error) {
       toast.error(errorText(error, 'Could not load credit review.'));
     } finally {
@@ -85,7 +93,8 @@ export default function CreditReviewPage() {
 
   const review = data?.currentReview;
   const decided = Boolean(review && data.reviewValid && review.decision !== 'AWAITING_REVIEW');
-  const canReview = Boolean(data?.kyc?.isVerified && data?.evaluation?.status === 'FINALIZED' && data?.offer?.decision === 'ACCEPTED');
+  const canReview = Boolean(data?.kyc?.isVerified && data?.evaluation?.status === 'FINALIZED' && data?.offer?.decision === 'ACCEPTED'
+    && sanction?.readiness?.agreementCompleted && sanction?.readiness?.goldCustodyRecorded);
   const allChecked = checkKeys.every((key) => checks[key]);
 
   const reviewPayload = () => ({ ...checks, remark, expectedReviewId: review?.id ?? null });
@@ -180,12 +189,13 @@ export default function CreditReviewPage() {
             <CustomerInfoCard
               customerDetails={buildCustomerDetails(data)}
               isDark={isDark}
-              defaultShowKyc
+              highlightKycToggle
               applicationId={id}
               kycHref={`/crm/kyc/${id}`}
             />
             <CreditEvaluationSection applicationId={id} evaluation={data.evaluation} isDark={isDark} />
             <CreditOfferSection applicationId={id} offer={data.offer} isDark={isDark} />
+            <CreditSanctionSection sanction={sanction} error={sanctionError} isDark={isDark} />
           </div>
 
           <aside className="min-w-0 space-y-6">

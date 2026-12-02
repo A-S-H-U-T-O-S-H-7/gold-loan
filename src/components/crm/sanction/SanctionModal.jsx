@@ -2,8 +2,9 @@
 
 import { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
-import { Banknote, CheckCircle2, ClipboardList, Landmark, X, XCircle } from 'lucide-react';
-import { prepareTransfer, saveReadiness, uploadAgreement } from '@/lib/services/crmDisbursementService';
+import { Banknote, CheckCircle2, ClipboardList, FileUp, Landmark, X, XCircle } from 'lucide-react';
+import { saveReadiness } from '@/lib/services/crmDisbursementService';
+import { changeSanctionStatus, uploadSignedDocument } from '@/lib/services/sanctionService';
 import DetailField from '@/components/crm/ui/DetailField';
 import { DetailSection, InfoRow } from '@/components/crm/ui/DetailSection';
 import { dividerClass, mutedClass } from '@/components/crm/ui/detailStyles';
@@ -11,6 +12,12 @@ import DisbursementDocumentList from '@/components/crm/disbursement/Disbursement
 
 const money = (value) => `₹${Number(value || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const formatDateTime = (value) => (value ? new Date(value).toLocaleString('en-IN') : '—');
+const signedDocumentFields = [
+  { key: 'agreement', type: 'AGREEMENT', label: 'Signed loan agreement' },
+  { key: 'pledgeReceipt', type: 'PLEDGE_RECEIPT', label: 'Signed pledge receipt' },
+  { key: 'kycAcknowledgement', type: 'KYC_ACKNOWLEDGEMENT', label: 'Signed KYC acknowledgement' },
+  { key: 'sanctionLetter', type: 'SANCTION_LETTER', label: 'Signed sanction letter' },
+];
 
 // Value for a datetime-local input, in the user's local time.
 function localNow() {
@@ -30,14 +37,14 @@ function ReadinessItem({ label, done, doneText, pendingText }) {
   );
 }
 
-export default function DisbursementModal({ data, onClose, onSuccess, isDark = false }) {
+export default function SanctionModal({ data, onClose, onSuccess, isDark = false }) {
   const [busy, setBusy] = useState(false);
   const [signatureType, setSignatureType] = useState(
     data?.readiness?.agreement?.signatureType === 'PHYSICAL' ? 'PHYSICAL' : 'E_SIGN',
   );
   const [signedAt, setSignedAt] = useState(localNow);
   const [agreementReference, setAgreementReference] = useState('');
-  const [agreementFile, setAgreementFile] = useState(null);
+  const [signedFiles, setSignedFiles] = useState({});
   const [receiptNumber, setReceiptNumber] = useState('');
   const [storageLocation, setStorageLocation] = useState('');
 
@@ -51,46 +58,51 @@ export default function DisbursementModal({ data, onClose, onSuccess, isDark = f
 
   if (!data) return null;
 
-  const { application, offer, bank, readiness, disbursement } = data;
+  const { application, offer, bank, readiness } = data;
   const needsReadiness = !readiness.agreementCompleted || !readiness.goldCustodyRecorded;
-  const canPrepare = readiness.approvalValid && readiness.bankVerified;
+  const canPrepare = readiness.offerValid && readiness.bankVerified;
 
-  const input = `w-full rounded border-2 px-3 py-2 text-sm outline-none transition-colors focus:border-gold-500 focus:ring-2 focus:ring-gold-500/20 ${
-    isDark ? 'border-gray-600 bg-gray-700 text-white' : 'border-gray-300 bg-white text-gray-900'
+  const input = `w-full min-w-0 rounded-lg border px-3 py-2.5 text-sm outline-none transition-colors focus:border-gold-500 focus:ring-2 focus:ring-gold-500/20 ${
+    isDark ? 'border-gray-600 bg-gray-800 text-white' : 'border-gray-300 bg-white text-gray-900'
   }`;
-  const label = `mb-1 block text-sm font-medium ${isDark ? 'text-gray-300' : 'text-gray-700'}`;
+  const label = `mb-1.5 block text-xs font-semibold ${isDark ? 'text-gray-300' : 'text-gray-700'}`;
+  const formPanel = `rounded-xl border p-4 ${isDark ? 'border-gray-700 bg-gray-800/70' : 'border-gold-200 bg-white'}`;
+  const sectionTitle = `text-sm font-semibold ${isDark ? 'text-gray-100' : 'text-gray-900'}`;
   const required = <span className="text-red-500"> *</span>;
 
-  const sendToTransaction = async () => {
+  const sendToCreditApproval = async () => {
     if (!canPrepare) {
-      toast.error('Current credit approval and verified bank details are required.');
+      toast.error('An accepted offer and verified bank details are required.');
       return;
     }
-    const readinessIncomplete = !agreementFile || !signedAt || !agreementReference.trim()
+    const readinessIncomplete = signedDocumentFields.some(({ key }) => !signedFiles[key]) || !signedAt || !agreementReference.trim()
       || !receiptNumber.trim() || !storageLocation.trim();
     if (needsReadiness && readinessIncomplete) {
-      toast.error('Complete the signed agreement and gold custody details.');
+      toast.error('Upload all four signed documents and complete the gold custody details.');
       return;
     }
 
     setBusy(true);
     try {
       if (needsReadiness) {
-        const documentFileKey = await uploadAgreement(application.id, agreementFile);
+        const signedDocuments = {};
+        for (const { key, type } of signedDocumentFields) {
+          signedDocuments[type] = await uploadSignedDocument(application.id, type, signedFiles[key]);
+        }
         await saveReadiness(application.id, {
           signedAt: new Date(signedAt).toISOString(),
           signatureType,
           agreementReference: agreementReference.trim(),
-          documentFileKey,
+          signedDocuments,
           receiptNumber: receiptNumber.trim(),
           storageLocation: storageLocation.trim(),
         });
       }
-      await prepareTransfer(application.id);
-      toast.success('Application sent to Transaction.');
+      await changeSanctionStatus(application.id, 'CREDIT_APPROVAL');
+      toast.success('Application sent to Credit Approval.');
       onSuccess();
     } catch (error) {
-      toast.error(error.response?.data?.message || error.message || 'Could not send to Transaction.');
+      toast.error(error.response?.data?.message || error.message || 'Could not send to Credit Approval.');
     } finally {
       setBusy(false);
     }
@@ -100,7 +112,7 @@ export default function DisbursementModal({ data, onClose, onSuccess, isDark = f
     <div
       role="dialog"
       aria-modal="true"
-      aria-label={`Disbursement for ${application.applicationNo}`}
+      aria-label={`Sanction for ${application.applicationNo}`}
       className="fixed inset-0 z-100 flex items-center justify-center bg-black/50 p-3 backdrop-blur-sm sm:p-4"
       onClick={() => { if (!busy) onClose(); }}
     >
@@ -112,7 +124,7 @@ export default function DisbursementModal({ data, onClose, onSuccess, isDark = f
       >
         <header className={`flex items-start justify-between gap-3 border-b px-5 py-4 ${dividerClass(isDark)}`}>
           <div className="min-w-0">
-            <h2 className="text-xl font-bold">Disbursement Review</h2>
+            <h2 className="text-xl font-bold">Sanction Review</h2>
             <p className={`mt-0.5 text-sm ${mutedClass(isDark)}`}>
               <span className="font-mono font-semibold text-gold-600">#{application.applicationNo}</span>
               {' · '}{application.name} · {application.mobile}
@@ -131,7 +143,7 @@ export default function DisbursementModal({ data, onClose, onSuccess, isDark = f
 
         <div className="flex-1 space-y-4 overflow-y-auto p-5">
           <div className="grid gap-3 sm:grid-cols-3">
-            <DetailField label="Approved Loan" value={money(offer?.approvedAmount)} isDark={isDark} />
+            <DetailField label="Offered Loan" value={money(offer?.approvedAmount)} isDark={isDark} />
             <DetailField label="Deductions" value={money(offer?.deductionAmount)} isDark={isDark} />
             <DetailField label="Net Payout" value={money(offer?.netPayoutAmount)} isDark={isDark} highlight />
           </div>
@@ -147,7 +159,7 @@ export default function DisbursementModal({ data, onClose, onSuccess, isDark = f
 
             <DetailSection title="Readiness" icon={ClipboardList} isDark={isDark}>
               <ul className={`divide-y ${isDark ? 'divide-gray-700' : 'divide-gold-200'}`}>
-                <ReadinessItem label="Credit approval" done={readiness.approvalValid} doneText="Valid" pendingText="Needs review" />
+                <ReadinessItem label="Accepted offer" done={readiness.offerValid} doneText="Valid" pendingText="Needs review" />
                 <ReadinessItem label="Bank details" done={readiness.bankVerified} doneText="Verified" pendingText="Not verified" />
                 <ReadinessItem label="Signed agreement" done={readiness.agreementCompleted} doneText="Recorded" pendingText="Missing" />
                 <ReadinessItem label="Gold receipt and storage" done={readiness.goldCustodyRecorded} doneText="Recorded" pendingText="Missing" />
@@ -169,46 +181,78 @@ export default function DisbursementModal({ data, onClose, onSuccess, isDark = f
 
           {needsReadiness && (
             <DetailSection title="Agreement and Gold Custody" icon={Banknote} isDark={isDark}>
-              <div className="grid gap-4 md:grid-cols-2">
-                <label>
-                  <span className={label}>Signature type</span>
-                  <select value={signatureType} onChange={(event) => setSignatureType(event.target.value)} className={input}>
-                    <option value="E_SIGN">E-Sign</option>
-                    <option value="PHYSICAL">Physical</option>
-                  </select>
-                </label>
-                <label>
-                  <span className={label}>Agreement signed at{required}</span>
-                  <input type="datetime-local" value={signedAt} onChange={(event) => setSignedAt(event.target.value)} className={input} />
-                </label>
-                <label>
-                  <span className={label}>Agreement reference{required}</span>
-                  <input value={agreementReference} onChange={(event) => setAgreementReference(event.target.value)} className={input} />
-                </label>
-                <label>
-                  <span className={label}>Signed agreement file{required}</span>
-                  <input type="file" accept=".pdf,.png,.jpg,.jpeg" onChange={(event) => setAgreementFile(event.target.files?.[0] || null)} className={input} />
-                </label>
-                <label>
-                  <span className={label}>Gold receipt number{required}</span>
-                  <input value={receiptNumber} onChange={(event) => setReceiptNumber(event.target.value)} className={input} />
-                </label>
-                <label>
-                  <span className={label}>Storage location{required}</span>
-                  <input value={storageLocation} onChange={(event) => setStorageLocation(event.target.value)} className={input} />
-                </label>
+              <p className={`mb-4 text-sm ${mutedClass(isDark)}`}>
+                Record the signed agreement, attach all four signed documents, and confirm where the gold is stored.
+              </p>
+              <div className="space-y-4">
+                <div className={formPanel}>
+                  <h4 className={`${sectionTitle} mb-3`}>Agreement details</h4>
+                  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                    <label className="min-w-0">
+                      <span className={label}>Signature type</span>
+                      <select value={signatureType} onChange={(event) => setSignatureType(event.target.value)} className={input}>
+                        <option value="E_SIGN">E-Sign</option>
+                        <option value="PHYSICAL">Physical</option>
+                      </select>
+                    </label>
+                    <label className="min-w-0">
+                      <span className={label}>Agreement signed at{required}</span>
+                      <input type="datetime-local" value={signedAt} onChange={(event) => setSignedAt(event.target.value)} className={input} />
+                    </label>
+                    <label className="min-w-0">
+                      <span className={label}>Agreement reference{required}</span>
+                      <input value={agreementReference} onChange={(event) => setAgreementReference(event.target.value)} className={input} placeholder="Enter reference number" />
+                    </label>
+                  </div>
+                </div>
+
+                <fieldset className={formPanel}>
+                  <legend className="sr-only">Signed documents</legend>
+                  <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+                    <h4 className={sectionTitle}>Signed documents <span className="text-red-500">*</span></h4>
+                    <span className={`text-xs ${mutedClass(isDark)}`}>PDF, PNG or JPG · up to 5 MB each</span>
+                  </div>
+                  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                    {signedDocumentFields.map(({ key, label: documentLabel }, index) => (
+                      <label key={key} className={`group flex min-w-0 cursor-pointer flex-col rounded-xl border p-3 transition-colors focus-within:ring-2 focus-within:ring-gold-500 ${
+                        signedFiles[key]
+                          ? isDark ? 'border-emerald-700 bg-emerald-900/20' : 'border-emerald-300 bg-emerald-50'
+                          : isDark ? 'border-gray-600 bg-gray-900/40 hover:border-gold-500' : 'border-gray-200 bg-gray-50 hover:border-gold-400'
+                      }`}>
+                        <span className="mb-3 flex items-center justify-between">
+                          <span className={`text-xs font-semibold ${mutedClass(isDark)}`}>{String(index + 1).padStart(2, '0')}</span>
+                          {signedFiles[key] ? <CheckCircle2 className="h-4 w-4 text-emerald-600" /> : <FileUp className="h-4 w-4 text-gold-600" />}
+                        </span>
+                        <span className="min-h-10 text-sm font-semibold leading-5">{documentLabel}</span>
+                        <span className={`mt-3 truncate text-xs ${signedFiles[key] ? 'text-emerald-600' : mutedClass(isDark)}`} title={signedFiles[key]?.name}>
+                          {signedFiles[key]?.name || 'Choose file'}
+                        </span>
+                        <input type="file" accept=".pdf,.png,.jpg,.jpeg" className="sr-only" onChange={(event) => setSignedFiles((previous) => ({ ...previous, [key]: event.target.files?.[0] || null }))} />
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
+
+                <div className={formPanel}>
+                  <h4 className={`${sectionTitle} mb-3`}>Gold custody</h4>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <label className="min-w-0">
+                      <span className={label}>Gold receipt number{required}</span>
+                      <input value={receiptNumber} onChange={(event) => setReceiptNumber(event.target.value)} className={input} placeholder="Enter receipt number" />
+                    </label>
+                    <label className="min-w-0">
+                      <span className={label}>Storage location{required}</span>
+                      <input value={storageLocation} onChange={(event) => setStorageLocation(event.target.value)} className={input} placeholder="Vault or storage reference" />
+                    </label>
+                  </div>
+                </div>
               </div>
             </DetailSection>
           )}
 
           {!canPrepare && (
             <p role="alert" className="rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-500">
-              Current credit approval and verified bank details are required before sending to Transaction.
-            </p>
-          )}
-          {disbursement && (
-            <p className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm text-emerald-600">
-              Payout instruction #{disbursement.id} has been prepared. Send it to Transaction when ready.
+              An accepted offer and verified bank details are required before sending to Credit Approval.
             </p>
           )}
         </div>
@@ -226,11 +270,11 @@ export default function DisbursementModal({ data, onClose, onSuccess, isDark = f
           </button>
           <button
             type="button"
-            onClick={sendToTransaction}
+            onClick={sendToCreditApproval}
             disabled={busy || !canPrepare}
             className="cursor-pointer rounded-lg bg-gold-600 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-gold-700 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {busy ? 'Sending...' : 'Send to Transaction'}
+            {busy ? 'Sending...' : 'Send to Credit Approval'}
           </button>
         </footer>
       </div>

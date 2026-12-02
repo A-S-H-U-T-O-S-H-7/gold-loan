@@ -25,7 +25,7 @@ export default function CreditEvaluationSection({ applicationId, evaluation, isD
     <section className={cardClass(isDark)}>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h2 className={headingClass(isDark)}><Scale className="h-5 w-5" />Gold Evaluation</h2>
-        <GoldEvaluateButton applicationId={applicationId} evaluated={evaluation?.status === 'FINALIZED'} isDark={isDark} />
+        <GoldEvaluateButton applicationId={applicationId} evaluated={evaluation?.status === 'FINALIZED'} showDisabledEvaluate={false} isDark={isDark} />
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">

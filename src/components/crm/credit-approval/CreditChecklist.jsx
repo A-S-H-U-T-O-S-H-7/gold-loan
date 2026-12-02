@@ -9,6 +9,7 @@ export const CHECKLIST_ITEMS = [
   { key: 'eligibilityChecked', label: 'Eligibility Checked' },
   { key: 'offerChecked', label: 'Offer Checked' },
   { key: 'bankDetailsChecked', label: 'Payout Details Checked' },
+  { key: 'sanctionChecked', label: 'Sanction Details Checked' },
 ];
 
 export default function CreditChecklist({ checks, setChecks, isDark = false, disabled = false }) {
@@ -30,7 +31,7 @@ export default function CreditChecklist({ checks, setChecks, isDark = false, dis
         </span>
       </div>
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
         {CHECKLIST_ITEMS.map((item) => {
           const isChecked = Boolean(checks[item.key]);
           const stateClass = isChecked
@@ -40,17 +41,17 @@ export default function CreditChecklist({ checks, setChecks, isDark = false, dis
           return (
             <label
               key={item.key}
-              className={`flex items-center gap-3 rounded-xl border-2 p-3 transition-colors ${stateClass} ${disabled ? 'cursor-not-allowed opacity-70' : 'cursor-pointer'}`}
+              className={`flex min-w-0 items-center gap-1.5 rounded-lg border p-2 transition-colors ${stateClass} ${disabled ? 'cursor-not-allowed opacity-70' : 'cursor-pointer'}`}
             >
               <input
                 type="checkbox"
                 checked={isChecked}
                 disabled={disabled}
                 onChange={(event) => toggle(item.key, event.target.checked)}
-                className="h-4 w-4 cursor-pointer accent-emerald-500 disabled:cursor-not-allowed"
+                className="h-3.5 w-3.5 shrink-0 cursor-pointer accent-emerald-500 disabled:cursor-not-allowed"
               />
-              <span className="text-sm font-medium">{item.label}</span>
-              {isChecked && <CheckCircle className="ml-auto h-4 w-4 shrink-0 text-emerald-500" />}
+              <span className="text-[11px] font-medium leading-tight">{item.label}</span>
+              {isChecked && <CheckCircle className="ml-auto h-3.5 w-3.5 shrink-0 text-emerald-500" />}
             </label>
           );
         })}

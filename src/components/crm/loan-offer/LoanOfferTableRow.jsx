@@ -1,11 +1,10 @@
 'use client';
 
-import Link from 'next/link';
-import { FileText } from 'lucide-react';
 import CallButton from '@/components/crm/ui/CallButton';
 import KYCVerificationButton from '@/components/crm/action-buttons/KYCVerificationButton';
 import ApplicationStatusButton from '@/components/crm/application-status/ApplicationStatusButton';
 import GoldEvaluateButton from '@/components/crm/action-buttons/GoldEvalutionButton';
+import LoanOfferActionButton from '@/components/crm/action-buttons/LoanOfferActionButton';
 
 const money = (value) => value == null ? '—' : `₹${Number(value).toLocaleString('en-IN', { minimumFractionDigits: 2 })}`;
 const decisionLabel = (value) => ({ AWAITING_DECISION: 'Awaiting Decision', ACCEPTED: 'Accepted', DECLINED: 'Declined' })[value] || 'Awaiting Decision';
@@ -69,12 +68,7 @@ export default function LoanOfferTableRow({ application, index, isDark, onStatus
         <GoldEvaluateButton applicationId={application.id} isDark={isDark} evaluated />
       </td>
       <td className={cell}>
-        <Link href={`/crm/loan-offer/${application.id}`}
-          className={`inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded border px-3 py-1.5 text-xs font-semibold transition-all duration-200 hover:scale-105 ${isDark
-            ? 'border-indigo-700 bg-indigo-900/40 text-indigo-300 hover:bg-indigo-800'
-            : 'border-indigo-300 bg-indigo-100 text-indigo-700 hover:bg-indigo-200'}`}>
-          <FileText className="h-3.5 w-3.5" />Loan Offer
-        </Link>
+        <LoanOfferActionButton applicationId={application.id} accepted={application.offerDecision === 'ACCEPTED'} isDark={isDark} />
       </td>
     </tr>
   );
