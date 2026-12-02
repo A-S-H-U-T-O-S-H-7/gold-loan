@@ -10,14 +10,14 @@ const tableHeaders = [
   { key: 'branchName', label: 'Branch', width: '140px' },
   { key: 'name', label: 'Customer Name', width: '160px' },
   { key: 'mobile', label: 'Mobile', width: '130px' },
-  { key: 'loanAmount', label: 'Loan Amount', width: '140px' },
+  { key: 'loanAmount', label: 'Sanctioned Amount', width: '150px' },
   { key: 'deductionAmount', label: 'Deductions', width: '130px' },
-  { key: 'transferAmount', label: 'Transfer Amount', width: '150px' },
+  { key: 'transferAmount', label: 'Disbursed Amount', width: '150px' },
   { key: 'bank', label: 'Customer Bank', width: '170px' },
   { key: 'transferMethod', label: 'Transfer Method', width: '140px' },
-  { key: 'transactionReference', label: 'Transaction Reference', width: '180px' },
+  { key: 'transactionReference', label: 'Transaction ID / UTR', width: '180px' },
   { key: 'transferStatus', label: 'Transfer Status', width: '140px' },
-  { key: 'transferDate', label: 'Transfer Date', width: '170px' },
+  { key: 'transferDate', label: 'Transaction Date', width: '170px' },
   { key: 'actions', label: 'Actions', width: '140px' },
 ];
 

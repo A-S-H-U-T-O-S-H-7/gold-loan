@@ -8,7 +8,6 @@ import {
   getDisbursementDetail,
   getTransactions,
   recordManualTransfer,
-  uploadReceipt,
 } from '@/lib/services/crmDisbursementService';
 import useApplicationList from '@/components/crm/application-list/useApplicationList';
 import useStaffBranch from '@/components/crm/application-list/useStaffBranch';
@@ -18,6 +17,7 @@ import TransactionModal from '@/components/crm/transaction/TransactionModal';
 import PageHeader from '@/components/crm/ui/PageHeader';
 
 const tabs = [
+  { label: 'All Transactions', status: 'NOT_STARTED,PENDING,UNKNOWN,FAILED,SUCCESS' },
   { label: 'Awaiting Transfer', status: 'NOT_STARTED' },
   { label: 'Pending or Unknown', status: 'PENDING,UNKNOWN' },
   { label: 'Failed', status: 'FAILED' },
@@ -75,23 +75,25 @@ export default function TransactionPage() {
     }
   };
 
-  const recordTransfer = async (result, form) => {
+  const recordTransfer = async (form) => {
     if (!selected?.disbursement?.id) return;
     setBusy(true);
     try {
-      const receiptFileKey = form.receipt ? await uploadReceipt(selected.disbursement.id, form.receipt) : null;
+      const todayInIndia = new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10);
+      const attemptedAt = form.transactionDate === todayInIndia
+        ? new Date().toISOString()
+        : new Date(`${form.transactionDate}T12:00:00+05:30`).toISOString();
       await recordManualTransfer(selected.disbursement.id, {
         requestKey: form.requestKey,
-        result,
-        attemptedAt: new Date(form.attemptedAt).toISOString(),
+        result: 'SUCCESS',
+        attemptedAt,
         transactionReference: form.transactionReference.trim(),
-        sendingAccountReference: form.sendingAccountReference.trim(),
-        failureReason: form.failureReason.trim(),
-        remark: form.remark.trim(),
-        receiptFileKey,
+        sendingAccountReference: form.bank.accountReference,
       });
-      toast.success(result === 'SUCCESS' ? 'Transfer confirmed. Application moved to Manage Application.' : 'Failed transfer recorded.');
+      toast.success('Transfer recorded. The loan is now in Manage Loans.');
       setSelected(null);
+      setActiveTab(0);
+      list.setPage(1);
       list.refresh();
     } catch (error) {
       toast.error(error.response?.data?.message || error.message || 'Could not record transfer.');

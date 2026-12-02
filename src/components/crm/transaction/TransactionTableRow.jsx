@@ -1,5 +1,6 @@
 'use client';
 
+import { CalendarDays } from 'lucide-react';
 import CallButton from '@/components/crm/ui/CallButton';
 import TransactionTransferButton from '@/components/crm/action-buttons/TransactionTransferButton';
 import TransactionStatusBadge from '@/components/crm/transaction/TransactionStatusBadge';
@@ -36,13 +37,21 @@ export default function TransactionTableRow({ transaction, index, isDark, onActi
         <span className={`font-mono ${secondaryText}`}>{transaction.mobile || '—'}</span>
       </td>
       <td className={cell}>
-        <span className={secondaryText}>{money(transaction.loanAmount)}</span>
+        <span className={`inline-block rounded-md border px-2 py-1 text-sm font-semibold tabular-nums ${isDark
+          ? 'border-orange-700/60 bg-orange-900/30 text-orange-200'
+          : 'border-orange-300 bg-gradient-to-r from-orange-100 to-orange-200 text-orange-800'}`}>
+          {money(transaction.loanAmount)}
+        </span>
       </td>
       <td className={cell}>
         <span className={secondaryText}>{money(transaction.deductionAmount)}</span>
       </td>
       <td className={cell}>
-        <span className="font-semibold">{money(transaction.transferAmount)}</span>
+        <span className={`inline-block rounded-md border px-2 py-1 text-sm font-semibold tabular-nums ${isDark
+          ? 'border-emerald-700/60 bg-emerald-900/30 text-emerald-200'
+          : 'border-green-300 bg-gradient-to-r from-green-100 to-green-200 text-green-800'}`}>
+          {money(transaction.transferAmount)}
+        </span>
       </td>
       <td className={cell}>
         <div className={secondaryText}>{transaction.bankName || '—'}</div>
@@ -52,13 +61,16 @@ export default function TransactionTableRow({ transaction, index, isDark, onActi
         <span className={secondaryText}>{transaction.transferMethod || '—'}</span>
       </td>
       <td className={cell}>
-        <span className={`font-mono ${secondaryText}`}>{transaction.transactionReference || '—'}</span>
+        <span className={`font-mono font-semibold ${isDark ? 'text-blue-300' : 'text-blue-700'}`}>{transaction.transactionReference || '—'}</span>
       </td>
       <td className={cell}>
         <TransactionStatusBadge status={transaction.transferStatus} isDark={isDark} />
       </td>
       <td className={cell}>
-        <span className={secondaryText}>{formatDateTime(transaction.transferDate)}</span>
+        <span className="inline-flex items-center justify-center gap-1.5 whitespace-nowrap">
+          <CalendarDays className={`h-4 w-4 ${isDark ? 'text-emerald-400' : 'text-emerald-700'}`} />
+          <span className={secondaryText}>{formatDateTime(transaction.transferDate)}</span>
+        </span>
       </td>
       <td className={cell}>
         <TransactionTransferButton onClick={() => onAction(transaction)} isDark={isDark} status={transaction.transferStatus} />
