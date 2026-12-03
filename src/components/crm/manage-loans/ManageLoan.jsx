@@ -14,6 +14,7 @@ import ManageLoansFilterSummary from '@/components/crm/manage-loans/ManageLoansF
 import ManageLoansColumnControls from '@/components/crm/manage-loans/ManageLoansColumnControls';
 import ManageLoansTable from '@/components/crm/manage-loans/ManageLoansTable';
 import ManageLoansModal from '@/components/crm/manage-loans/ManageLoansModal';
+import CollectionModal from '@/components/crm/manage-loans/CollectionModal';
 import { COLUMN_GROUPS, buildColumns, visibleColumnsFor } from '@/components/crm/manage-loans/manageLoanColumns';
 
 const searchOptions = [
@@ -73,6 +74,7 @@ export default function ManageLoansPage() {
   const [expandedGroups, setExpandedGroups] = useState([]);
   const [filterKey, setFilterKey] = useState(0);
   const [selected, setSelected] = useState(null);
+  const [collectionLoan, setCollectionLoan] = useState(null);
   const [detailLoading, setDetailLoading] = useState(false);
 
   const loadLoans = useCallback(
@@ -117,7 +119,7 @@ export default function ManageLoansPage() {
   }, []);
 
   const columns = useMemo(
-    () => buildColumns({ isDark, onView: (row) => openLoan(row), onPayments: (row) => openLoan(row, 'payments') }),
+    () => buildColumns({ isDark, onView: (row) => openLoan(row), onPayments: (row) => openLoan(row, 'payments'), onCollection: setCollectionLoan }),
     [isDark, openLoan],
   );
   const visibleColumns = visibleColumnsFor(columns, expandedGroups);
@@ -224,6 +226,7 @@ export default function ManageLoansPage() {
         />
 
         <ManageLoansModal isOpen={Boolean(selected)} loan={selected} onClose={() => setSelected(null)} isDark={isDark} />
+        {collectionLoan && <CollectionModal key={collectionLoan.id} loan={collectionLoan} onClose={() => setCollectionLoan(null)} onSuccess={() => { setCollectionLoan(null); list.refresh(); }} isDark={isDark} />}
       </div>
     </div>
   );

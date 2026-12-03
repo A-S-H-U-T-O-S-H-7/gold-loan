@@ -151,7 +151,7 @@ const allMenuItems = [
         permissionKey: 'collect_payment'
       },
       {
-        name: 'Payment History',
+          name: 'Collection Reporting',
         link: '/crm/payment-history',
         icon: <MdReceipt />,
         permissionKey: 'payment_history'

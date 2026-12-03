@@ -8,9 +8,9 @@ import { formatDate, formatMoney, humanize, orDash } from '@/components/crm/mana
 
 // Groups the user can expand or collapse. Each has its own colour so open groups are easy to spot.
 export const COLUMN_GROUPS = [
-  { key: 'customer', label: 'Customer', icon: User, tone: 'emerald' },
+  { key: 'customer', label: 'Personal Info', icon: User, tone: 'emerald' },
   { key: 'gold', label: 'Gold', icon: Gem, tone: 'amber' },
-  { key: 'loan', label: 'Loan Terms', icon: IndianRupee, tone: 'purple' },
+  { key: 'loan', label: 'Loan Details', icon: IndianRupee, tone: 'purple' },
   { key: 'disbursement', label: 'Disbursement', icon: Landmark, tone: 'blue' },
   { key: 'repayment', label: 'Repayment', icon: CalendarClock, tone: 'rose' },
 ];
@@ -27,9 +27,9 @@ const repaymentAmounts = [
  * anything else belongs to one of COLUMN_GROUPS and shows only when that group is expanded.
  * render(row, srNo) draws the cell; exportValue(row, srNo) (default: the raw field) goes into the CSV.
  */
-export function buildColumns({ isDark, onView, onPayments }) {
+export function buildColumns({ isDark, onView, onPayments, onCollection }) {
   return [
-    { key: 'srNo', group: 'fixed', label: 'SR. No', width: '80px',
+    { key: 'srNo', group: 'fixed', label: 'SN', width: '70px',
       render: (_, srNo) => <span className="font-medium">{srNo}</span>, exportValue: (_, srNo) => srNo },
     { key: 'call', group: 'fixed', label: 'Call', width: '90px', exportable: false,
       render: (row) => <CallButton mobile={row.mobile} isDark={isDark} /> },
@@ -37,15 +37,16 @@ export function buildColumns({ isDark, onView, onPayments }) {
       render: (row) => <span className="font-mono font-semibold text-gold-600 dark:text-gold-400">{orDash(row.applicationNo)}</span> },
     { key: 'loanNo', group: 'fixed', label: 'Loan No.', width: '140px',
       render: (row) => <span className="font-mono font-semibold">{orDash(row.loanNo)}</span> },
-    { key: 'customerName', group: 'fixed', label: 'Customer Name', width: '170px',
+    { key: 'customerName', group: 'fixed', label: 'Name', width: '170px',
       render: (row) => <span className="font-medium">{orDash(row.customerName)}</span> },
     { key: 'mobile', group: 'fixed', label: 'Mobile', width: '125px',
       render: (row) => <span className="font-mono">{orDash(row.mobile)}</span> },
     { key: 'branchName', group: 'fixed', label: 'Branch', width: '140px', render: (row) => row.branchName || 'Unassigned' },
-    { key: 'principalAmount', group: 'fixed', label: 'Loan Principal', width: '145px',
+    { key: 'approvalDate', group: 'fixed', label: 'Approved Date', width: '130px', render: (row) => formatDate(row.approvalDate) },
+    { key: 'principalAmount', group: 'fixed', label: 'Amount Approved', width: '145px',
       render: (row) => <span className="font-semibold">{formatMoney(row.principalAmount)}</span> },
-    { key: 'disbursementDate', group: 'fixed', label: 'Disbursed On', width: '130px', render: (row) => formatDate(row.disbursementDate) },
-    { key: 'nextDueDate', group: 'fixed', label: 'Next Due Date', width: '130px', render: (row) => formatDate(row.nextDueDate) },
+    { key: 'disbursementDate', group: 'fixed', label: 'Disburse Date', width: '130px', render: (row) => formatDate(row.disbursementDate) },
+    { key: 'nextDueDate', group: 'fixed', label: 'Due Date', width: '130px', render: (row) => formatDate(row.nextDueDate) },
     { key: 'totalOutstanding', group: 'fixed', label: 'Total Outstanding', width: '160px',
       render: (row) => <span className="font-semibold">{formatMoney(row.totalOutstanding)}</span> },
     { key: 'status', group: 'fixed', label: 'Loan Status', width: '130px', render: (row) => <StatusBadge status={row.status} /> },
@@ -55,6 +56,11 @@ export function buildColumns({ isDark, onView, onPayments }) {
       render: (row) => (row.kycVerified ? <StatusBadge status="KYC_VERIFIED" /> : '—'),
       exportValue: (row) => (row.kycVerified ? 'Yes' : 'No') },
     { key: 'currentAddress', group: 'customer', label: 'Current Address', width: '260px', render: (row) => orDash(row.currentAddress) },
+    { key: 'currentState', group: 'customer', label: 'Current State', width: '140px', render: (row) => orDash(row.currentState) },
+    { key: 'currentCity', group: 'customer', label: 'Current City', width: '140px', render: (row) => orDash(row.currentCity) },
+    { key: 'permanentAddress', group: 'customer', label: 'Permanent Address', width: '260px', render: (row) => orDash(row.permanentAddress) },
+    { key: 'permanentState', group: 'customer', label: 'Permanent State', width: '150px', render: (row) => orDash(row.permanentState) },
+    { key: 'permanentCity', group: 'customer', label: 'Permanent City', width: '140px', render: (row) => orDash(row.permanentCity) },
 
     { key: 'itemCount', group: 'gold', label: 'Item Count', width: '100px', render: (row) => orDash(row.itemCount) },
     { key: 'totalNetWeight', group: 'gold', label: 'Total Net Weight', width: '140px',
@@ -65,12 +71,13 @@ export function buildColumns({ isDark, onView, onPayments }) {
       render: (row) => [row.packetReference, row.storageReference].filter(Boolean).join(' / ') || '—',
       exportValue: (row) => [row.packetReference, row.storageReference].filter(Boolean).join(' / ') },
 
-    { key: 'interestRate', group: 'loan', label: 'Interest Rate', width: '145px',
+    { key: 'appliedAmount', group: 'loan', label: 'Applied Amount', width: '145px', render: (row) => formatMoney(row.appliedAmount) },
+    { key: 'interestRate', group: 'loan', label: 'ROI', width: '145px',
       render: (row) => (row.interestRate == null ? '—' : `${row.interestRate}% ${row.interestRatePeriod === 'MONTHLY' ? 'monthly' : 'annual'}`) },
     { key: 'tenureValue', group: 'loan', label: 'Tenure', width: '120px',
       render: (row) => (row.tenureValue == null ? '—' : `${row.tenureValue} ${row.tenureUnit?.toLowerCase() || ''}`) },
     { key: 'repaymentMode', group: 'loan', label: 'Repayment Mode', width: '160px', render: (row) => humanize(row.repaymentMode) },
-    { key: 'processingFeeAmount', group: 'loan', label: 'Processing Fee', width: '140px', render: (row) => formatMoney(row.processingFeeAmount) },
+    { key: 'processingFeeAmount', group: 'loan', label: 'Processing / Admin Fee', width: '170px', render: (row) => formatMoney(row.processingFeeAmount) },
     { key: 'totalUpfrontDeductions', group: 'loan', label: 'Upfront Deductions', width: '160px', render: (row) => formatMoney(row.totalUpfrontDeductions) },
 
     { key: 'netAmountTransferred', group: 'disbursement', label: 'Net Amount Transferred', width: '180px', render: (row) => formatMoney(row.netAmountTransferred) },
@@ -90,13 +97,9 @@ export function buildColumns({ isDark, onView, onPayments }) {
       render: (row) => (
         <div className="flex items-center justify-center gap-2">
           <ManageLoansViewButton onClick={() => onView(row)} isDark={isDark} />
-          <button
-            type="button"
-            disabled
-            title="Collection is not available yet"
-            className={`inline-flex cursor-not-allowed items-center gap-1.5 rounded border px-3 py-1.5 text-xs font-semibold opacity-50 ${isDark ? 'border-gray-600 text-gray-400' : 'border-gray-400 text-gray-600'}`}
-          >
-            <CreditCard className="h-3.5 w-3.5" />Collection
+          <button type="button" onClick={() => onCollection(row)} disabled={row.status === 'CLOSED'}
+            className={`inline-flex cursor-pointer items-center gap-1.5 rounded border px-3 py-1.5 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50 ${isDark ? 'border-cyan-700 bg-cyan-900/40 text-cyan-300 hover:bg-cyan-800' : 'border-cyan-300 bg-cyan-100 text-cyan-800 hover:bg-cyan-200'}`}>
+            <CreditCard className="h-3.5 w-3.5" />{row.repaymentMode === 'EMI' ? 'EMI Collection' : 'Collection'}
           </button>
           <button
             type="button"
