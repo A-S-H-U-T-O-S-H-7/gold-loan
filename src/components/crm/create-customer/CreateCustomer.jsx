@@ -141,7 +141,7 @@ export default function CreateCustomerPage() {
           }
         />
 
-        <DateFilter onFilterChange={(filters) => { setCurrentPage(1); setDateFilters(filters); }} isDark={isDark} dateFormat="dd/mm/yyyy" />
+        <DateFilter onFilterChange={(filters) => { setCurrentPage(1); setDateFilters(filters); }} isDark={isDark} />
         <div className="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(16rem,1fr)]">
           <div className="min-w-0">
             <SearchBar

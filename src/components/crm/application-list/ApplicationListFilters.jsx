@@ -12,7 +12,7 @@ export default function ApplicationListFilters({
   matchPendingStyle = false,
 }) {
   return <>
-    <DateFilter onFilterChange={(value) => list.setDates({ start: value.dateRange?.start || '', end: value.dateRange?.end || '' })} isDark={isDark} dateFormat={matchPendingStyle ? 'dd/mm/yyyy' : 'native'} />
+    <DateFilter onFilterChange={(value) => list.setDates({ start: value.dateRange?.start || '', end: value.dateRange?.end || '' })} isDark={isDark} />
     <div className="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(16rem,1fr)]">
       <div className="min-w-0">
         <SearchBar searchOptions={searchOptions}
