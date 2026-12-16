@@ -8,6 +8,7 @@ import { dividerClass, mutedClass } from '@/components/crm/ui/detailStyles';
 import { getLoanDocument } from '@/lib/services/loanAccountService';
 import LoanCaseDetails from '@/components/crm/manage-loans/LoanCaseDetails';
 import LoanRepaymentDetails from '@/components/crm/manage-loans/LoanRepaymentDetails';
+import LoanSoaLink from '@/components/crm/soa/LoanSoaLink';
 
 const SECTIONS = [
   { key: 'details', label: 'Complete Case' },
@@ -111,7 +112,7 @@ export default function ManageLoansModal({ isOpen, loan, onClose, isDark = false
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-xl font-bold">Loan {detail.loanNo}</h2>
+                <h2 className="text-xl font-bold">Loan <LoanSoaLink loanId={detail.id} loanNo={detail.loanNo} isDark={isDark} /></h2>
                 <StatusBadge status={detail.status} />
               </div>
               <p className={`mt-0.5 text-sm ${mutedClass(isDark)}`}>

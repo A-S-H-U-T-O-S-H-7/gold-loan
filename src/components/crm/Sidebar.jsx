@@ -93,7 +93,19 @@ const allMenuItems = [
       },
     ]
   },
- {
+  {
+    name: 'Collection Reporting',
+    link: '/crm/payment-history',
+    icon: <MdReceipt />,
+    permissionKey: 'payment_history'
+  },
+  {
+    name: 'Ledger',
+    link: '/crm/ledger',
+    icon: <FaFileInvoiceDollar />,
+    permissionKey: 'ledger'
+  },
+  {
     name: 'Gold Operations',
     icon: <GiGoldBar />,
     isDropdown: true,
@@ -110,6 +122,12 @@ const allMenuItems = [
         link: '/crm/gold-release',
         icon: <MdLock />,
         permissionKey: 'gold_release'
+      },
+      {
+        name: 'Gold Auction',
+        link: '/crm/gold-auction',
+        icon: <GiGoldBar />,
+        permissionKey: 'gold_auction'
       },
       {
         name: 'Gold Rate Settings',
@@ -149,12 +167,6 @@ const allMenuItems = [
         link: '/crm/collect-payment',
         icon: <FaMoneyBillWave />,
         permissionKey: 'collect_payment'
-      },
-      {
-          name: 'Collection Reporting',
-        link: '/crm/payment-history',
-        icon: <MdReceipt />,
-        permissionKey: 'payment_history'
       },
     ]
   },

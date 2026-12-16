@@ -44,7 +44,7 @@ export default function useApplicationList(loadApplications) {
   }, [loadApplications, page, perPage, search, searchField, dates.start, dates.end, branchId, refreshKey]);
 
   return {
-    applications, pagination, page, perPage, search, dates, branchId, loading, error,
+    applications, pagination, page, perPage, search, searchField, dates, branchId, loading, error,
     setPage,
     setPerPage: (size) => { setPage(1); setPerPage(size); },
     setSearch: (value, field = '') => { setPage(1); setSearch(value); setSearchField(field); },

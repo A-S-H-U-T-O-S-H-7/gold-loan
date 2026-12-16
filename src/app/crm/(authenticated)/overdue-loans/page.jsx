@@ -1,5 +1,3 @@
-import { redirect } from 'next/navigation';
-
-export default function Page() {
-  redirect('/crm/active-loans?tab=Overdue');
-}
+'use client';
+import CollateralWorkflowPage from '@/components/crm/pages/CollateralWorkflowPage';
+export default function Page() { return <CollateralWorkflowPage type="overdue" />; }

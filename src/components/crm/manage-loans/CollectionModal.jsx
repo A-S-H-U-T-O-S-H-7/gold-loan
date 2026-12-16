@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import { CreditCard, X } from 'lucide-react';
 import { getCollectionQuote, recordCollection } from '@/lib/services/loanAccountService';
+import LoanSoaLink from '@/components/crm/soa/LoanSoaLink';
 
 const today = () => new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10);
 const money = (value) => `₹${Number(value || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -71,7 +72,7 @@ export default function CollectionModal({ loan, onClose, onSuccess, isDark = fal
   return <div role="dialog" aria-modal="true" aria-label={`Collect payment for ${loan.loanNo}`} className="fixed inset-0 z-100 flex items-center justify-center bg-black/55 p-3 backdrop-blur-sm" onClick={() => { if (!busy) onClose(); }}>
     <div className={`flex max-h-[94vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border shadow-2xl ${isDark ? 'border-emerald-700 bg-gray-800 text-white' : 'border-emerald-300 bg-white text-gray-900'}`} onClick={(event) => event.stopPropagation()}>
       <header className={`flex items-start justify-between gap-3 border-b p-5 ${isDark ? 'border-emerald-700 bg-gray-900' : 'border-emerald-200 bg-emerald-50'}`}>
-        <div><h2 className="flex items-center gap-2 text-xl font-bold"><CreditCard className="h-5 w-5 text-emerald-600" />Collection</h2><p className={`mt-1 text-sm ${muted}`}>{loan.customerName} · {loan.loanNo} · {modeLabels[loan.repaymentMode] || loan.repaymentMode}</p></div>
+        <div><h2 className="flex items-center gap-2 text-xl font-bold"><CreditCard className="h-5 w-5 text-emerald-600" />Collection</h2><p className={`mt-1 text-sm ${muted}`}>{loan.customerName} · <LoanSoaLink loanId={loan.id} loanNo={loan.loanNo} isDark={isDark} /> · {modeLabels[loan.repaymentMode] || loan.repaymentMode}</p></div>
         <button type="button" onClick={onClose} disabled={busy} aria-label="Close" className="cursor-pointer rounded-lg p-2 hover:bg-gray-500/10"><X className="h-5 w-5" /></button>
       </header>
       <form onSubmit={submit} className="overflow-y-auto p-5">

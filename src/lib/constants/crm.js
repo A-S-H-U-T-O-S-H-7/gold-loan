@@ -16,6 +16,7 @@ export const PERMISSION_KEYS = [
   'payment_history',
   'vault_management',
   'gold_release',
+  'gold_auction',
   'gold_rate_settings',
   'branch_reports',
   'disbursement_reports',

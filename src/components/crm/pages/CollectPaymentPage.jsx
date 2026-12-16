@@ -10,6 +10,7 @@ import ApplicationListFilters from '@/components/crm/application-list/Applicatio
 import Pagination from '@/components/crm/ui/Pagination';
 import PageHeader from '@/components/crm/ui/PageHeader';
 import CollectionModal from '@/components/crm/manage-loans/CollectionModal';
+import LoanSoaLink from '@/components/crm/soa/LoanSoaLink';
 
 const money = (value) => `₹${Number(value || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const date = (value) => value ? new Date(value).toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata' }) : '—';
@@ -39,7 +40,7 @@ export default function CollectPaymentPage() {
       <div className="overflow-x-auto"><table className="w-full min-w-[980px] text-sm">
         <thead className={isDark ? 'bg-gray-900 text-gray-200' : 'bg-emerald-50 text-gray-700'}><tr>{['SN', 'Loan No.', 'Application No.', 'Name', 'Repayment Mode', 'Due Date', 'Total Outstanding', 'Loan Status', 'Collection'].map((label) => <th key={label} className="border-b px-3 py-3 text-left">{label}</th>)}</tr></thead>
         <tbody>{list.applications.map((loan, index) => <tr key={loan.id} className={`border-b ${isDark ? 'border-gray-700' : 'border-gray-100'}`}>
-          <td className="px-3 py-3">{(list.page - 1) * list.perPage + index + 1}</td><td className="px-3 py-3 font-mono font-semibold">{loan.loanNo}</td><td className="px-3 py-3 font-mono">{loan.applicationNo}</td><td className="px-3 py-3">{loan.customerName}</td>
+          <td className="px-3 py-3">{(list.page - 1) * list.perPage + index + 1}</td><td className="px-3 py-3"><LoanSoaLink loanId={loan.id} loanNo={loan.loanNo} isDark={isDark} /></td><td className="px-3 py-3 font-mono">{loan.applicationNo}</td><td className="px-3 py-3">{loan.customerName}</td>
           <td className="px-3 py-3">{modes[loan.repaymentMode] || loan.repaymentMode}</td><td className="px-3 py-3">{date(loan.nextDueDate)}</td><td className="px-3 py-3 font-semibold tabular-nums">{money(loan.totalOutstanding)}</td><td className="px-3 py-3">{loan.status}</td>
           <td className="px-3 py-3"><button type="button" onClick={() => setSelected(loan)} disabled={loan.status === 'CLOSED'} className="cursor-pointer rounded-lg bg-emerald-600 px-3 py-2 font-semibold text-white disabled:cursor-not-allowed disabled:opacity-40">Collect</button></td>
         </tr>)}</tbody>

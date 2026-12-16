@@ -4,6 +4,7 @@ import { CalendarClock, CreditCard, Gem, History, IndianRupee, Landmark, User } 
 import CallButton from '@/components/crm/ui/CallButton';
 import StatusBadge from '@/components/crm/ui/StatusBadge';
 import ManageLoansViewButton from '@/components/crm/action-buttons/ManageLoansViewButton';
+import LoanSoaLink from '@/components/crm/soa/LoanSoaLink';
 import { formatDate, formatMoney, humanize, orDash } from '@/components/crm/manage-loans/manageLoanFormat';
 
 // Groups the user can expand or collapse. Each has its own colour so open groups are easy to spot.
@@ -36,7 +37,7 @@ export function buildColumns({ isDark, onView, onPayments, onCollection }) {
     { key: 'applicationNo', group: 'fixed', label: 'Application No.', width: '150px',
       render: (row) => <span className="font-mono font-semibold text-gold-600 dark:text-gold-400">{orDash(row.applicationNo)}</span> },
     { key: 'loanNo', group: 'fixed', label: 'Loan No.', width: '140px',
-      render: (row) => <span className="font-mono font-semibold">{orDash(row.loanNo)}</span> },
+      render: (row) => <LoanSoaLink loanId={row.id} loanNo={row.loanNo} isDark={isDark} /> },
     { key: 'customerName', group: 'fixed', label: 'Name', width: '170px',
       render: (row) => <span className="font-medium">{orDash(row.customerName)}</span> },
     { key: 'mobile', group: 'fixed', label: 'Mobile', width: '125px',

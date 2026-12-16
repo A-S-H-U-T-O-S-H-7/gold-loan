@@ -3,6 +3,7 @@
 import CallButton from '@/components/crm/ui/CallButton';
 import TransactionTransferButton from '@/components/crm/action-buttons/TransactionTransferButton';
 import TransactionStatusBadge from '@/components/crm/transaction/TransactionStatusBadge';
+import LoanSoaLink from '@/components/crm/soa/LoanSoaLink';
 import { ATD_BANK_ACCOUNTS } from '@/lib/config/atdBankAccounts';
 
 const empty = '—';
@@ -21,7 +22,7 @@ export default function TransactionTableRow({ transaction, index, isDark, onActi
   return (
     <tr className={`border-b transition-colors ${stripe} ${isDark ? 'border-gold-700/30 hover:bg-gray-700/50' : 'border-gold-100 hover:bg-gold-50/50'}`}>
       <td className={cell}>{index + 1}</td>
-      <td className={`${cell} font-mono font-semibold ${muted}`}>{value(transaction.loanNo)}</td>
+      <td className={cell}><LoanSoaLink loanNo={transaction.loanNo} isDark={isDark} /></td>
       <td className={`${cell} font-mono font-semibold text-gold-600 dark:text-gold-400`}>{value(transaction.applicationNo)}</td>
       <td className={cell}><CallButton mobile={transaction.mobile} isDark={isDark} /></td>
       <td className={`${cell} ${muted}`}>{value(transaction.branchName)}</td>
