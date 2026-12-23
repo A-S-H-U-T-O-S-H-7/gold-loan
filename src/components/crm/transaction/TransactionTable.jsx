@@ -8,6 +8,7 @@ const tableHeaders = [
   { key: 'serial', label: 'SN', width: '65px' },
   { key: 'loanNo', label: 'Loan No.', width: '150px' },
   { key: 'applicationNo', label: 'Application No.', width: '150px' },
+  { key: 'crnNo', label: 'CRN No.', width: '150px' },
   { key: 'call', label: 'Call', width: '90px' },
   { key: 'branchName', label: 'Branch', width: '140px' },
   { key: 'name', label: 'Customer Name', width: '160px' },

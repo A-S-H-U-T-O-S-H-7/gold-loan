@@ -54,6 +54,7 @@ export default function LoanOfferPdf({ application, offer }) {
       <View style={styles.section} wrap={false}>
         <Text style={styles.sectionTitle}>Customer and evaluation</Text>
         <View style={styles.twoColumns}><Detail label="Customer name" value={application.name} /><Detail label="Mobile" value={application.mobile} /></View>
+        <View style={styles.twoColumns}><Detail label="CRN No." value={application.crnNo || '-'} /><Detail label="Application No." value={application.applicationNo} /></View>
         <View style={styles.twoColumns}><Detail label="Branch" value={application.branchName || 'Unassigned'} /><Detail label="Gold evaluation reference" value={offer.goldEvaluationId} /></View>
         <AmountRow label="Eligible loan amount from finalised evaluation" value={offer.eligibleAmount} />
       </View>

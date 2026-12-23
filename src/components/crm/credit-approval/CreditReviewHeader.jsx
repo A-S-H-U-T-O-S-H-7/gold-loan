@@ -26,6 +26,7 @@ export default function CreditReviewHeader({ application, onBack, isDark = false
         <span className={`text-sm font-medium ${isDark ? 'text-gray-300' : 'text-gray-600'}`}>
           Application #{application?.applicationNo}
         </span>
+        {application?.crnNo && <span className="font-mono text-sm font-semibold">CRN {application.crnNo}</span>}
         <StatusBadge status={application?.status} />
       </div>
     </header>

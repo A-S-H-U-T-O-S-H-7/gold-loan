@@ -56,7 +56,11 @@ const localDetail = async (id) => {
     if (charges) events.push({ id: `${payment.id}-charges`, date: payment.receivedAt, order: 2, particular: 'Charges on collection', debit: charges, credit: 0, reference: payment.reference });
     events.push({ id: `${payment.id}-payment`, date: payment.receivedAt, order: 3, particular: `Collection received (${payment.method})`, debit: 0, credit: cents(payment.amount), reference: payment.reference });
   });
-  events.sort((a, b) => new Date(a.date) - new Date(b.date) || a.order - b.order || String(a.id).localeCompare(String(b.id)));
+  events.sort((a, b) => {
+    if (a.id === 'opening') return -1;
+    if (b.id === 'opening') return 1;
+    return new Date(a.date) - new Date(b.date) || a.order - b.order || String(a.id).localeCompare(String(b.id));
+  });
   let runningBalance = 0;
   const entries = events.map((event) => {
     runningBalance += event.debit - event.credit;

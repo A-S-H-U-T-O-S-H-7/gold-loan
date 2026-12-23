@@ -9,15 +9,18 @@ import RepaymentPreview from '@/components/crm/loan-offer/RepaymentPreview';
 import { useThemeStore } from '@/lib/store/useThemeStore';
 import { getApplicationOffer, saveApplicationOffer, recordOfferDecision } from '@/lib/services/loanOfferApplicationService';
 import { calculateOfferEligibility } from '@/lib/utils/offerEligibility';
+import { getApplicationKyc, getKycDocument } from '@/lib/services/applicationKycService';
+import { PROCESSING_FEE_GST_CHARGE, hasCurrentProcessingFeeGst, processingFeeGst } from '@/lib/utils/processingFeeGst';
 
 const empty = { offeredAmount: '', interestRate: '', interestRatePeriod: 'ANNUAL', tenureValue: '', tenureUnit: 'MONTHS', repaymentMode: 'BULLET', processingFeeType: 'PERCENT', processingFeeValue: '0', charges: [], remark: '' };
 const money = (value) => `₹${Number(value || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const wholeMoney = (value) => `₹${Number(value || 0).toLocaleString('en-IN', { maximumFractionDigits: 0 })}`;
 const label = (value) => ({ AWAITING_DECISION: 'Awaiting Decision', ACCEPTED: 'Accepted', DECLINED: 'Declined' })[value] || value;
 const termsFrom = (offer) => offer ? {
   offeredAmount: String(offer.offeredAmount), interestRate: String(offer.interestRate), interestRatePeriod: offer.interestRatePeriod,
   tenureValue: String(offer.tenureValue), tenureUnit: offer.tenureUnit, repaymentMode: offer.repaymentMode,
   processingFeeType: offer.processingFeeType, processingFeeValue: String(offer.processingFeeValue),
-  charges: offer.charges.map((item) => ({ name: item.name, amount: String(item.amount), deductedUpfront: item.deductedUpfront })), remark: offer.remark || '',
+  charges: offer.charges.filter((item) => item.name !== PROCESSING_FEE_GST_CHARGE).map((item) => ({ name: item.name, amount: String(item.amount), deductedUpfront: item.deductedUpfront })), remark: offer.remark || '',
 } : empty;
 
 export default function LoanOfferDetailPage() {
@@ -36,6 +39,22 @@ export default function LoanOfferDetailPage() {
   const [error, setError] = useState('');
   const [decisionRemark, setDecisionRemark] = useState('');
   const [acceptanceMethod, setAcceptanceMethod] = useState('IN_PERSON');
+  const [customerPhoto, setCustomerPhoto] = useState(null);
+
+  useEffect(() => {
+    if (!id) return undefined;
+    let active = true;
+    let photoUrl;
+    getApplicationKyc(id).then((record) => {
+      if (!record?.kyc?.documents?.some((document) => document.documentType === 'photo')) return null;
+      return getKycDocument(id, 'photo');
+    }).then((blob) => {
+      if (!blob || !active || !blob.type.startsWith('image/')) return;
+      photoUrl = URL.createObjectURL(blob);
+      setCustomerPhoto(photoUrl);
+    }).catch(() => {});
+    return () => { active = false; if (photoUrl) URL.revokeObjectURL(photoUrl); };
+  }, [id]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -50,13 +69,23 @@ export default function LoanOfferDetailPage() {
   const current = data?.currentOffer;
   const ltvAmount = Number(data?.evaluation?.eligibleAmount || 0);
   const eligible = calculateOfferEligibility(ltvAmount, form.interestRate, form.interestRatePeriod, form.tenureValue, form.tenureUnit, form.repaymentMode);
-  const dirty = current && JSON.stringify(form) !== JSON.stringify(termsFrom(current));
   const principal = Number(form.offeredAmount || 0);
-  const fee = form.processingFeeType === 'PERCENT' ? principal * Number(form.processingFeeValue || 0) / 100 : Number(form.processingFeeValue || 0);
+  const fee = Math.round(form.processingFeeType === 'PERCENT' ? principal * Number(form.processingFeeValue || 0) / 100 : Number(form.processingFeeValue || 0));
+  const gst = processingFeeGst(fee);
+  const canEdit = data?.application?.status === 'LOAN_OFFER';
+  const gstRevisionRequired = canEdit && current && (Number(current.processingFeeAmount) !== fee || !hasCurrentProcessingFeeGst(current, fee));
+  const dirty = current && (JSON.stringify(form) !== JSON.stringify(termsFrom(current)) || gstRevisionRequired);
   const offerExceedsEligibility = form.offeredAmount !== '' && eligible !== null && principal > eligible;
   const upfrontCharges = form.charges.reduce((sum, charge) => sum + (charge.deductedUpfront ? Number(charge.amount || 0) : 0), 0);
-  const deductions = fee + upfrontCharges;
-  const canEdit = data?.application?.status === 'LOAN_OFFER';
+  const deductions = fee + gst + upfrontCharges;
+  const displayedGst = current && !canEdit
+    ? Number(current.charges?.find((charge) => charge.name === PROCESSING_FEE_GST_CHARGE)?.amount || 0)
+    : gst;
+  const displayedFee = current && !canEdit ? Number(current.processingFeeAmount) : fee;
+  const displayedOtherCharges = current && !canEdit
+    ? current.charges.filter((charge) => charge.name !== PROCESSING_FEE_GST_CHARGE && charge.deductedUpfront).reduce((sum, charge) => sum + Number(charge.amount), 0)
+    : upfrontCharges;
+  const displayedNet = current && !canEdit ? Number(current.netDisbursementAmount) : principal - deductions;
   const canDecide = canEdit && current?.decision === 'AWAITING_DECISION' && !dirty;
   const card = `min-w-0 overflow-hidden rounded-xl border-2 p-5 shadow-lg ${isDark ? 'border-gold-700/50 bg-gray-800 shadow-gold-900/20' : 'border-gold-200 bg-white shadow-gold-500/10'}`;
   const input = `w-full rounded border-2 px-3 py-2 text-sm outline-none transition-colors focus:border-gold-500 focus:ring-2 focus:ring-gold-500/20 disabled:cursor-not-allowed disabled:opacity-60 ${isDark ? 'border-gray-600 bg-gray-700 text-white hover:border-gold-500' : 'border-gray-300 bg-gray-50 text-gray-900 hover:border-gold-400'}`;
@@ -71,9 +100,11 @@ export default function LoanOfferDetailPage() {
     event.preventDefault();
     if (eligible === null) { setError('Enter a valid interest rate and tenure to calculate eligibility.'); return; }
     if (principal > eligible) { setError('Offered amount cannot exceed the eligible amount.'); return; }
+    if (principal <= deductions) { setError('Upfront deductions must be less than the offered amount.'); return; }
+    if (form.charges.some((charge) => charge.name.trim().toLowerCase() === PROCESSING_FEE_GST_CHARGE.toLowerCase())) { setError('GST on processing fee is added automatically. Use a different name for other charges.'); return; }
     setBusy(true); setError('');
     try {
-      await saveApplicationOffer(id, { ...form, expectedOfferId: current?.id ?? null });
+      await saveApplicationOffer(id, { ...form, charges: [...form.charges, ...(gst > 0 ? [{ name: PROCESSING_FEE_GST_CHARGE, amount: gst, deductedUpfront: true }] : [])], expectedOfferId: current?.id ?? null });
       await load();
       toast.success(current?.decision === 'ACCEPTED' || current?.decision === 'DECLINED' ? 'Revised offer saved. Record a fresh decision.' : 'Offer saved');
     } catch (requestError) { setError(requestError.response?.data?.message || 'Could not save offer.'); }
@@ -157,8 +188,13 @@ export default function LoanOfferDetailPage() {
 
       <section className={card}>
         <h2 className={`${heading} mb-4`}><User className="h-5 w-5" />Customer Information</h2>
+        <div className="mb-4 flex items-center gap-4">
+          {customerPhoto ? <img src={customerPhoto} alt={`${data.application.name || 'Customer'} profile`} className="h-20 w-20 shrink-0 rounded-full border-2 border-gold-300 object-cover" /> : <div aria-label="Customer photo unavailable" className={`flex h-20 w-20 shrink-0 items-center justify-center rounded-full border-2 ${isDark ? 'border-gold-700 bg-gray-700' : 'border-gold-200 bg-gold-50'}`}><User className="h-9 w-9 text-gold-500" /></div>}
+          <div><p className={`text-xs ${muted}`}>Customer</p><p className="font-semibold">{data.application.name || '—'}</p></div>
+        </div>
         <div className="grid gap-x-6 gap-y-4 text-sm sm:grid-cols-2 lg:grid-cols-4">
           <p><span className={`block text-xs ${muted}`}>Application No.</span><strong>{data.application.applicationNo || '—'}</strong></p>
+          <p><span className={`block text-xs ${muted}`}>CRN No.</span><strong>{data.application.crnNo || '—'}</strong></p>
           <p><span className={`block text-xs ${muted}`}>Customer</span><strong>{data.application.name || '—'}</strong></p>
           <p><span className={`block text-xs ${muted}`}>Mobile</span><strong>{data.application.mobile || '—'}</strong></p>
           <p><span className={`block text-xs ${muted}`}>Branch</span><strong>{data.application.branchName || 'Unassigned'}</strong></p>
@@ -212,7 +248,7 @@ export default function LoanOfferDetailPage() {
             <div className="min-w-0 p-4 lg:p-5">
               <p className={`mb-3 text-xs font-semibold uppercase tracking-wide ${muted}`}>04 · Processing fee</p>
               <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-2">
-                <label className="min-w-0">{title(form.processingFeeType === 'PERCENT' ? 'Fee (%)' : 'Fee (₹)', true)}<input className={input} type="number" min="0" max={form.processingFeeType === 'PERCENT' ? 100 : undefined} step="0.01" required disabled={!canEdit || busy} value={form.processingFeeValue} onChange={(event) => set('processingFeeValue', event.target.value)} />{form.processingFeeType === 'PERCENT' && <span className={`mt-1 block text-xs ${muted}`}>Fee amount: {money(fee)}</span>}</label>
+                <label className="min-w-0">{title(form.processingFeeType === 'PERCENT' ? 'Fee (%)' : 'Fee (₹)', true)}<input className={input} type="number" min="0" max={form.processingFeeType === 'PERCENT' ? 100 : undefined} step="0.01" required disabled={!canEdit || busy} value={form.processingFeeValue} onChange={(event) => set('processingFeeValue', event.target.value)} />{form.processingFeeType === 'PERCENT' && <span className={`mt-1 block text-xs ${muted}`}>Fee amount (rounded): {wholeMoney(fee)}</span>}</label>
                 <label className="min-w-0">{title('Type', true)}<select className={input} disabled={!canEdit || busy} value={form.processingFeeType} onChange={(event) => set('processingFeeType', event.target.value)}><option value="PERCENT">Percent</option><option value="FIXED">Fixed ₹</option></select></label>
               </div>
             </div>
@@ -224,7 +260,7 @@ export default function LoanOfferDetailPage() {
         <div>
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <h3 className={`flex items-center gap-2 font-semibold ${isDark ? 'text-gold-400' : 'text-gold-600'}`}><ClipboardList className="h-4 w-4" />Other Charges</h3>
-            <button type="button" disabled={!canEdit || busy || form.charges.length >= 20} onClick={() => set('charges', [...form.charges, { name: '', amount: '', deductedUpfront: true }])} className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-gold-600 px-3 py-2 text-sm font-semibold text-white transition-colors hover:bg-gold-700 disabled:cursor-not-allowed disabled:opacity-50"><Plus className="h-4 w-4" />Add Charge</button>
+            <button type="button" disabled={!canEdit || busy || form.charges.length >= (gst > 0 ? 19 : 20)} onClick={() => set('charges', [...form.charges, { name: '', amount: '', deductedUpfront: true }])} className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-gold-600 px-3 py-2 text-sm font-semibold text-white transition-colors hover:bg-gold-700 disabled:cursor-not-allowed disabled:opacity-50"><Plus className="h-4 w-4" />Add Charge</button>
           </div>
           {form.charges.length === 0 && <p className={`rounded-lg border border-dashed p-4 text-sm ${isDark ? 'border-gray-600 text-gray-400' : 'border-gold-200 text-gray-500'}`}>No additional charges added.</p>}
           <div className="space-y-3">
@@ -237,12 +273,15 @@ export default function LoanOfferDetailPage() {
           </div>
         </div>
 
-        <div className="grid gap-3 sm:grid-cols-3">
+        {gstRevisionRequired && <p className="text-sm text-amber-500">Save this offer again to apply whole-rupee processing fee and GST before recording a decision or printing the updated offer.</p>}
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
           <p className={subCard}><span className={`block text-xs ${muted}`}>Loan Principal</span><strong className="text-lg">{money(principal)}</strong></p>
-          <p className={subCard}><span className={`block text-xs ${muted}`}>Upfront Deductions</span><strong className="text-lg">{money(deductions)}</strong></p>
-          <p className="rounded-lg bg-gold-600 p-3 text-white"><span className="block text-xs text-gold-50">Net Payout</span><strong className="text-lg">{money(principal - deductions)}</strong></p>
+          <p className={subCard}><span className={`block text-xs ${muted}`}>Processing Fee</span><strong className="text-lg">{wholeMoney(displayedFee)}</strong></p>
+          <p className={subCard}><span className={`block text-xs ${muted}`}>GST on Processing Fee (18%)</span><strong className="text-lg">{wholeMoney(displayedGst)}</strong></p>
+          {displayedOtherCharges > 0 && <p className={subCard}><span className={`block text-xs ${muted}`}>Other Charges (Deducted Upfront)</span><strong className="text-lg">{money(displayedOtherCharges)}</strong></p>}
+          <p className="rounded-lg bg-gold-600 p-3 text-white"><span className="block text-xs text-gold-50">Net Payout</span><strong className="text-lg">{money(displayedNet)}</strong></p>
         </div>
-        <p className={`text-sm ${muted}`}>Processing fee: {money(fee)}. Charges not marked “Deduct upfront” are not subtracted from the payout.</p>
+        <p className={`text-sm ${muted}`}>Processing fee and GST are deducted upfront when included in this offer. Charges not marked “Deduct upfront” are not subtracted from the payout.</p>
         </section>
 
         <section className={`${card} space-y-5`} aria-labelledby="repayment-heading">

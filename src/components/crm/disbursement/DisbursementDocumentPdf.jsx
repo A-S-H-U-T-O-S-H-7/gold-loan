@@ -26,6 +26,7 @@ export default function DisbursementDocumentPdf({ type, data }) {
       <Text style={styles.title}>{title}</Text>
       <View style={styles.rule} />
       <Row label="Application" value={application.applicationNo} />
+      <Row label="CRN No." value={application.crnNo || '-'} />
       <Row label="Customer" value={application.name} />
       <Row label="Mobile" value={application.mobile} />
       <Row label="Branch" value={application.branchName} />

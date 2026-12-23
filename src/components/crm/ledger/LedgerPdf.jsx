@@ -25,14 +25,17 @@ const date = (value) => value ? new Date(value).toLocaleDateString('en-IN', { ti
 const money = (value) => `Rs. ${Number(value || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 function LedgerDocument({ statement }) {
-  const { loan, entries, totals } = statement;
+  const { loan, entries, schedule } = statement;
+  const cents = (value) => Math.round(Number(value || 0) * 100);
+  const remainingPrincipal = schedule.reduce((sum, row) => sum + Math.max(0, cents(row.principalDue) - cents(row.principalPaid)), 0) / 100;
+  const remainingInterestCharges = schedule.reduce((sum, row) => sum + Math.max(0, cents(row.interestDue) - cents(row.interestPaid)) + Math.max(0, cents(row.chargesDue) - cents(row.chargesPaid)), 0) / 100;
   const fields = [
-    ['Loan No.', loan.loanNo], ['Application No.', loan.applicationNo],
+    ['Loan No.', loan.loanNo], ['Application No.', loan.applicationNo], ['CRN No.', loan.crnNo || '—'],
     ['Customer', loan.customerName], ['Mobile', loan.mobile || '-'],
     ['Branch', loan.branchName || 'Unassigned'], ['Status', loan.status],
     ['Disbursed', date(loan.disbursementDate)], ['Maturity', date(loan.maturityDate)],
-    ['Principal', money(loan.principalAmount)], ['Collections', money(loan.totalReceived)],
-    ['Outstanding', money(loan.totalOutstanding)], ['Overdue', money(loan.overdueAmount)],
+    ['Original loan principal', money(loan.principalAmount)], ['Payments received', money(loan.totalReceived)],
+    ['Past due now', money(loan.overdueAmount)],
   ];
   return <Document title={`Ledger - ${loan.loanNo}`} author="ATD Gold Loan">
     <Page size="A4" style={styles.page}>
@@ -40,8 +43,11 @@ function LedgerDocument({ statement }) {
       <Text style={styles.title}>Loan Ledger Statement</Text>
       <View style={styles.rule} />
       <View style={styles.grid}>{fields.map(([label, value]) => <View key={label} style={styles.field}><Text style={styles.label}>{label}</Text><Text style={styles.value}>{String(value)}</Text></View>)}</View>
+      <Text style={styles.heading}>Amount left to repay</Text>
+      <Text>Principal still unpaid {money(remainingPrincipal)} + remaining scheduled interest and charges {money(remainingInterestCharges)} = total outstanding {money(loan.totalOutstanding)}</Text>
+      <Text style={styles.note}>Total outstanding includes amounts due later. Past due now: {money(loan.overdueAmount)}.</Text>
       <Text style={styles.heading}>Transaction Ledger</Text>
-      <View style={styles.tableHeader}><Text style={[styles.date, styles.bold]}>Date</Text><Text style={[styles.particular, styles.bold]}>Particulars / Reference</Text><Text style={[styles.amount, styles.bold]}>Debit</Text><Text style={[styles.amount, styles.bold]}>Credit</Text><Text style={[styles.amount, styles.bold]}>Balance</Text></View>
+      <View style={styles.tableHeader}><Text style={[styles.date, styles.bold]}>Date</Text><Text style={[styles.particular, styles.bold]}>Particulars / Reference</Text><Text style={[styles.amount, styles.bold]}>Debit</Text><Text style={[styles.amount, styles.bold]}>Credit</Text><Text style={[styles.amount, styles.bold]}>Running balance</Text></View>
       {entries.map((entry) => <View key={entry.id} style={styles.row} wrap={false}>
         <Text style={styles.date}>{date(entry.date)}</Text>
         <Text style={styles.particular}>{entry.particular}{entry.reference ? ` / ${entry.reference}` : ''}</Text>
@@ -49,8 +55,7 @@ function LedgerDocument({ statement }) {
         <Text style={styles.amount}>{entry.credit ? money(entry.credit) : '-'}</Text>
         <Text style={styles.amount}>{money(entry.balance)}</Text>
       </View>)}
-      <Text style={styles.note}>Posted debits: {money(totals.debits)}    Posted credits: {money(totals.credits)}    Principal balance: {money(totals.postedBalance)}</Text>
-      <Text style={styles.note}>Posted balance reflects disbursement and collections. Outstanding includes remaining scheduled interest and charges.</Text>
+      <Text style={styles.note}>Interest on collection shows the interest portion of a payment; it is not another payment.</Text>
       <Text style={styles.footer} fixed render={({ pageNumber, totalPages }) => `Page ${pageNumber} of ${totalPages}`} />
     </Page>
   </Document>;

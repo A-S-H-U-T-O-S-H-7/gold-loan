@@ -1,5 +1,3 @@
-import { redirect } from 'next/navigation';
-
-export default function Page() {
-  redirect('/crm/manage-loans');
-}
+'use client';
+import LoanLifecyclePage from '@/components/crm/pages/LoanLifecyclePage';
+export default function Page() { return <LoanLifecyclePage type="closed" />; }

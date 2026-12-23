@@ -1,10 +1,10 @@
 'use client';
 
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { Download, FileText, RefreshCw } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useThemeStore } from '@/lib/store/useThemeStore';
-import { getCollectionReport, getLoanAccountDetail } from '@/lib/services/loanAccountService';
+import { getCollectionReport } from '@/lib/services/loanAccountService';
 import useApplicationList from '@/components/crm/application-list/useApplicationList';
 import ApplicationListFilters from '@/components/crm/application-list/ApplicationListFilters';
 import Pagination from '@/components/crm/ui/Pagination';
@@ -18,13 +18,16 @@ const columns = [
   { key: 'sn', label: 'SN', width: 45 },
   { key: 'collectionDate', label: 'Collection Date', width: 115 },
   { key: 'applicationNo', label: 'Application No.', width: 125 },
+  { key: 'crnNo', label: 'CRN No.', width: 130 },
   { key: 'loanNo', label: 'Loan No.', width: 110 },
   { key: 'customerName', label: 'Name', width: 135 },
   { key: 'repaymentMode', label: 'Repayment Mode', width: 125 },
+  { key: 'monthlyRoi', label: 'ROI / Month', width: 105 },
   { key: 'disbursementDate', label: 'Disbursement Date', width: 130 },
   { key: 'transactionDate', label: 'Transaction Date', width: 125 },
   { key: 'dueDate', label: 'Due Date', width: 100 },
   { key: 'principal', label: 'Principal', width: 105 },
+  { key: 'outstandingPrincipal', label: 'O/S Principal', width: 120 },
   { key: 'interest', label: 'Interest', width: 100 },
   { key: 'charges', label: 'Charges', width: 100 },
   { key: 'amount', label: 'Collection Amount', width: 135 },
@@ -37,13 +40,15 @@ const displayValue = (item, key, index) => {
   if (key === 'sn') return index + 1;
   if (['collectionDate', 'disbursementDate', 'transactionDate', 'dueDate'].includes(key)) return date(item[key]);
   if (amountKeys.includes(key)) return money(item[key]);
+  if (key === 'outstandingPrincipal') return item[key] == null ? '—' : money(item[key]);
+  if (key === 'monthlyRoi') return item[key] == null ? '—' : `${Number(item[key]).toLocaleString('en-IN', { maximumFractionDigits: 4 })}%`;
   if (key === 'repaymentMode') return modes[item[key]] || item[key] || '—';
   if (key === 'receivedBy') return item.receivedByAdminName || (item.receivedByAdminId ? `Admin #${item.receivedByAdminId}` : '—');
   return item[key] || '—';
 };
 const valueColor = (item, key, isDark) => {
   if (key === 'sn' || key === 'applicationNo' || key === 'loanNo') return isDark ? 'font-semibold text-gold-300' : 'font-semibold text-gold-700';
-  if (key === 'principal') return isDark ? 'font-semibold text-blue-300' : 'font-semibold text-blue-700';
+  if (key === 'principal' || key === 'outstandingPrincipal') return isDark ? 'font-semibold text-blue-300' : 'font-semibold text-blue-700';
   if (key === 'interest') return isDark ? 'font-semibold text-cyan-300' : 'font-semibold text-teal-700';
   if (key === 'charges' && Number(item.charges) > 0) return isDark ? 'font-semibold text-rose-300' : 'font-semibold text-rose-700';
   if (key === 'amount') return isDark ? 'font-bold text-emerald-300' : 'font-bold text-emerald-700';
@@ -58,25 +63,9 @@ const totalColor = (key, isDark) => ({
 
 export default function PaymentHistoryPage() {
   const isDark = useThemeStore((state) => state.theme) === 'dark';
-  const loanDetails = useRef(new Map());
   const loadReport = useCallback(async (params) => {
     const result = await getCollectionReport(params);
-    const rows = result.data || [];
-    const ids = [...new Set(rows.map((row) => row.loanId).filter(Boolean))];
-    for (let offset = 0; offset < ids.length; offset += 10) {
-      await Promise.all(ids.slice(offset, offset + 10).map(async (id) => {
-        if (loanDetails.current.has(id)) return;
-        try {
-          loanDetails.current.set(id, await getLoanAccountDetail(id));
-        } catch {
-          // Keep the collection row visible if its loan detail cannot be loaded.
-        }
-      }));
-    }
-    return { ...result, data: rows.map((row) => {
-      const loan = loanDetails.current.get(row.loanId);
-      return { ...row, disbursementDate: loan?.disbursementDate || null, transactionDate: row.collectionDate };
-    }) };
+    return { ...result, data: (result.data || []).map((row) => ({ ...row, transactionDate: row.collectionDate })) };
   }, []);
   const list = useApplicationList(loadReport);
   const [exporting, setExporting] = useState(false);
@@ -156,7 +145,7 @@ export default function PaymentHistoryPage() {
             <tr>{columns.map((column) => <th key={column.key} scope="col" style={{ minWidth: column.width }} className={`${cellStyle} font-bold ${isDark ? 'text-gray-100' : 'text-gray-700'}`}>{column.label}</th>)}</tr>
           </thead>
           <tbody>{list.applications.map((item, index) => <tr key={item.id} className={`border-b transition-colors ${isDark ? `border-gold-700/30 ${index % 2 ? 'bg-gray-800/30' : 'bg-gray-800/50'} hover:bg-gray-700/50` : `border-gold-100 ${index % 2 ? 'bg-gold-50/30' : 'bg-white'} hover:bg-gold-50/50`}`}>
-            {columns.map((column) => <td key={column.key} className={`${cellStyle} whitespace-nowrap ${valueColor(item, column.key, isDark)} ${amountKeys.includes(column.key) ? 'tabular-nums' : ''} ${['applicationNo', 'loanNo', 'reference'].includes(column.key) ? 'font-mono' : ''}`}>
+            {columns.map((column) => <td key={column.key} className={`${cellStyle} whitespace-nowrap ${valueColor(item, column.key, isDark)} ${amountKeys.includes(column.key) || ['monthlyRoi', 'outstandingPrincipal'].includes(column.key) ? 'tabular-nums' : ''} ${['applicationNo', 'loanNo', 'reference'].includes(column.key) ? 'font-mono' : ''}`}>
               {column.key === 'loanNo' ? <LoanSoaLink loanId={item.loanId} loanNo={item.loanNo} isDark={isDark} /> : displayValue(item, column.key, (list.page - 1) * list.perPage + index)}
             </td>)}
           </tr>)}

@@ -50,6 +50,7 @@ export default function KYCPage() {
         const documents = Object.fromEntries((record.kyc?.documents || []).map((document) => [document.documentType, document.fileKey]));
         setApplication({
           id: String(record.id),
+          crnNo: record.crnNo || null,
           status: record.status,
           kycVerified: Number(record.kyc?.isVerified) === 1,
           customer: {
@@ -306,6 +307,7 @@ export default function KYCPage() {
         <h1 className={`text-xl font-bold ${isDark ? 'text-gold-300' : 'text-gold-700'}`}>KYC Verified</h1>
         <p className="mt-2 text-sm">The verified KYC record is read-only. Open the report to view its saved details.</p>
         <p className="mt-1 text-sm">Application {application.id} - {application.customer?.name || 'Customer'}</p>
+        {application.crnNo && <p className="mt-2 font-mono font-semibold">CRN No. {application.crnNo}</p>}
         <div className="mt-5 flex flex-wrap items-center gap-3">
           <KYCVerificationButton applicationId={application.id} verified isDark={isDark} />
           <button type="button" onClick={navigateBack} className={`cursor-pointer rounded border px-3 py-1.5 text-xs font-semibold ${isDark ? 'border-gray-600 text-gray-200 hover:bg-gray-700' : 'border-gray-300 text-gray-700 hover:bg-gray-100'}`}>Back</button>

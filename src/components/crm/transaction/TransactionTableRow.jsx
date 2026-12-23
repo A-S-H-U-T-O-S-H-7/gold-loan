@@ -24,6 +24,7 @@ export default function TransactionTableRow({ transaction, index, isDark, onActi
       <td className={cell}>{index + 1}</td>
       <td className={cell}><LoanSoaLink loanNo={transaction.loanNo} isDark={isDark} /></td>
       <td className={`${cell} font-mono font-semibold text-gold-600 dark:text-gold-400`}>{value(transaction.applicationNo)}</td>
+      <td className={`${cell} font-mono font-semibold`}>{value(transaction.crnNo)}</td>
       <td className={cell}><CallButton mobile={transaction.mobile} isDark={isDark} /></td>
       <td className={`${cell} ${muted}`}>{value(transaction.branchName)}</td>
       <td className={`${cell} font-medium`}>{value(transaction.name)}</td>

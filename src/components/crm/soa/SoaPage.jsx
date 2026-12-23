@@ -73,7 +73,7 @@ export default function SoaPage() {
     if (!statement) return;
     const { loan, rows } = statement;
     const summary = [
-      ['Statement of Account'], ['Loan No.', loan.loanNo], ['Application No.', loan.applicationNo],
+      ['Statement of Account'], ['Loan No.', loan.loanNo], ['Application No.', loan.applicationNo], ['CRN No.', loan.crnNo],
       ['Customer', loan.customerName], ['Principal', loan.principalAmount],
       ['Outstanding', loan.totalOutstanding], [],
     ];
@@ -113,7 +113,7 @@ export default function SoaPage() {
         <h2 className={`mb-4 flex items-center gap-2 border-b pb-3 text-lg font-bold ${isDark ? 'border-gold-700/40 text-gold-300' : 'border-gold-200 text-gold-700'}`}><FileText className="h-5 w-5" />Loan Details</h2>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-6">
           {[
-            ['Loan No.', statement.loan.loanNo], ['Application No.', statement.loan.applicationNo],
+            ['Loan No.', statement.loan.loanNo], ['Application No.', statement.loan.applicationNo], ['CRN No.', statement.loan.crnNo || '—'],
             ['Customer', statement.loan.customerName], ['Mobile', statement.loan.mobile || '—'],
             ['Branch', statement.loan.branchName || 'Unassigned'], ['Status', statement.loan.status],
             ['Disbursed', date(statement.loan.disbursementDate)], ['Maturity', date(statement.loan.maturityDate)],

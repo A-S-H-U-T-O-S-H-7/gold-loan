@@ -6,6 +6,7 @@ import LoanOfferTableRow from '@/components/crm/loan-offer/LoanOfferTableRow';
 
 const tableHeaders = [
   { key: 'applicationNo', label: 'Application No.', width: '150px' },
+  { key: 'crnNo', label: 'CRN No.', width: '150px' },
   { key: 'source', label: 'Source', width: '100px' },
   { key: 'call', label: 'Call', width: '90px' },
   { key: 'branchName', label: 'Branch', width: '140px' },

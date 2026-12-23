@@ -23,6 +23,7 @@ export default function SanctionTableRow({ application, index, isDark, onOpen })
           {application.applicationNo || '—'}
         </span>
       </td>
+      <td className={`${cell} font-mono font-semibold`}>{application.crnNo || '—'}</td>
       <td className={cell}>
         <span className={secondaryText}>{application.source || '—'}</span>
       </td>

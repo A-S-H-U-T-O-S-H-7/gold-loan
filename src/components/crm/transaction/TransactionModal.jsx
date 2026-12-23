@@ -99,6 +99,7 @@ export default function TransactionModal({ data, onClose, onRecord, busy = false
             <h2 className="text-xl font-bold">Transaction Details</h2>
             <p className={`mt-0.5 text-sm ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
               of {application.name} | {blocked && disbursement?.disbursedAt ? `Disbursed: ${indiaDate(disbursement.disbursedAt)}` : `Application: ${application.applicationNo}`}
+              {application.crnNo ? ` | CRN: ${application.crnNo}` : ''}
               {offer?.tenureValue ? ` | Tenure: ${offer.tenureValue} ${offer.tenureUnit === 'YEARS' ? 'years' : 'months'}` : ''}
             </p>
           </div>

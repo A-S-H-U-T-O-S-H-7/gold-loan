@@ -127,6 +127,7 @@ export default function SanctionModal({ data, onClose, onSuccess, isDark = false
             <h2 className="text-xl font-bold">Sanction Review</h2>
             <p className={`mt-0.5 text-sm ${mutedClass(isDark)}`}>
               <span className="font-mono font-semibold text-gold-600">#{application.applicationNo}</span>
+              {application.crnNo && <span className="ml-2 font-mono font-semibold">CRN {application.crnNo}</span>}
               {' · '}{application.name} · {application.mobile}
             </p>
           </div>

@@ -15,11 +15,14 @@ const entries = [
   { key: 'reference', label: 'Reference', render: (row) => row.reference || '—' },
   { key: 'debit', label: 'Debit', render: (row) => row.debit ? money(row.debit) : '—' },
   { key: 'credit', label: 'Credit', render: (row) => row.credit ? money(row.credit) : '—' },
-  { key: 'balance', label: 'Posted Balance', render: (row) => money(row.balance) },
+  { key: 'balance', label: 'Running ledger balance', render: (row) => money(row.balance) },
 ];
 
 export default function LedgerDetailModal({ statement, onClose, isDark }) {
   const { loan, totals, schedule } = statement;
+  const cents = (value) => Math.round(Number(value || 0) * 100);
+  const remainingPrincipal = schedule.reduce((sum, row) => sum + Math.max(0, cents(row.principalDue) - cents(row.principalPaid)), 0) / 100;
+  const remainingInterestCharges = schedule.reduce((sum, row) => sum + Math.max(0, cents(row.interestDue) - cents(row.interestPaid)) + Math.max(0, cents(row.chargesDue) - cents(row.chargesPaid)), 0) / 100;
   const [tab, setTab] = useState('transactions');
   const [pdfUrl, setPdfUrl] = useState('');
   const [busy, setBusy] = useState(false);
@@ -67,7 +70,7 @@ export default function LedgerDetailModal({ statement, onClose, isDark }) {
   return <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/65 p-2 sm:p-5" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
     <section role="dialog" aria-modal="true" aria-label={`Ledger for ${loan.loanNo}`} className={`flex max-h-[95vh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl border shadow-2xl ${isDark ? 'border-gold-700 bg-gray-900 text-white' : 'border-gold-300 bg-white text-gray-900'}`}>
       <div className={`flex flex-wrap items-center justify-between gap-3 border-b p-4 ${isDark ? 'border-gold-700/40' : 'border-gold-200'}`}>
-        <div><h2 className="text-xl font-bold">Ledger · <LoanSoaLink loanId={loan.id} loanNo={loan.loanNo} isDark={isDark} /></h2><p className={`text-sm ${muted}`}>{loan.customerName} · {loan.applicationNo}</p></div>
+        <div><h2 className="text-xl font-bold">Ledger · <LoanSoaLink loanId={loan.id} loanNo={loan.loanNo} isDark={isDark} /></h2><p className={`text-sm ${muted}`}>{loan.customerName} · {loan.applicationNo} {loan.crnNo && `· CRN ${loan.crnNo}`}</p></div>
         <div className="flex flex-wrap items-center gap-2">
           <button type="button" onClick={previewPdf} disabled={busy} className={pdfButton}><FaFilePdf className="h-4 w-4" />View PDF</button>
           <button type="button" onClick={downloadPdf} disabled={busy} className={pdfButton}><FaFilePdf className="h-4 w-4" />Download PDF</button>
@@ -76,10 +79,20 @@ export default function LedgerDetailModal({ statement, onClose, isDark }) {
         </div>
       </div>
       <div className="overflow-y-auto p-4">
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className={`rounded-xl border p-4 ${isDark ? 'border-gold-700 bg-gray-800/70' : 'border-gold-300 bg-gold-50/60'}`}>
+          <h3 className="font-semibold">How the amount left to repay is calculated</h3>
+          <div className="mt-3 grid items-center gap-3 sm:grid-cols-[1fr_auto_1fr_auto_1fr]">
+            <div><p className={`text-sm ${muted}`}>Principal still unpaid</p><p className="text-xl font-bold">{money(remainingPrincipal)}</p></div>
+            <span className={`text-xl ${muted}`}>+</span>
+            <div><p className={`text-sm ${muted}`}>Remaining scheduled interest &amp; charges</p><p className="text-xl font-bold">{money(remainingInterestCharges)}</p></div>
+            <span className={`text-xl ${muted}`}>=</span>
+            <div className={`rounded-lg px-3 py-2 ${isDark ? 'bg-gold-900/40' : 'bg-white'}`}><p className="text-sm font-semibold">Total outstanding</p><p className="text-xl font-bold">{money(loan.totalOutstanding)}</p></div>
+          </div>
+          <p className={`mt-3 text-sm ${muted}`}>Total outstanding includes scheduled amounts due later. Past due now: {money(loan.overdueAmount)}.</p>
+        </div>
+        <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {[
-            ['Principal', money(loan.principalAmount)], ['Collected', money(loan.totalReceived)],
-            ['Outstanding', money(loan.totalOutstanding)], ['Overdue', money(loan.overdueAmount)],
+            ['Original loan principal', money(loan.principalAmount)], ['Payments received', money(loan.totalReceived)],
             ['Disbursed', date(loan.disbursementDate)], ['Maturity', date(loan.maturityDate)],
             ['Status', loan.status], ['Branch', loan.branchName || 'Unassigned'],
           ].map(([label, value]) => <div key={label} className={card}><p className={`text-xs font-medium ${muted}`}>{label}</p><p className="mt-1 font-semibold">{value}</p></div>)}
@@ -91,7 +104,7 @@ export default function LedgerDetailModal({ statement, onClose, isDark }) {
             className={`cursor-pointer rounded-lg px-3 py-2 text-sm font-semibold ${tab === key ? 'bg-gold-500 text-white' : isDark ? 'bg-gray-800 text-gray-300 hover:bg-gray-700' : 'bg-gold-50 text-gray-700 hover:bg-gold-100'}`}>{label}</button>)}
         </div>
         {tab === 'transactions' && <>
-          <p className={`my-3 text-sm ${muted}`}>Posted debits {money(totals.debits)} · credits {money(totals.credits)} · principal balance {money(totals.postedBalance)}. Outstanding also includes remaining scheduled interest and charges.</p>
+          <p className={`my-3 text-sm ${muted}`}>The running ledger balance tracks recorded debits and payments. “Interest on collection” shows the interest portion of a payment; it is not another payment. Final ledger balance: {money(totals.postedBalance)}.</p>
           <div className="overflow-x-auto rounded-xl border border-gold-300/50"><table className="w-full min-w-[850px]"><thead className={isDark ? 'bg-gray-800' : 'bg-gold-50'}><tr>{entries.map((field) => <th key={field.key} className={`${cell} font-bold`}>{field.label}</th>)}</tr></thead>
             <tbody>{statement.entries.map((row) => <tr key={row.id} className={isDark ? 'hover:bg-gray-800' : 'hover:bg-gold-50/50'}>{entries.map((field) => <td key={field.key} className={`${cell} ${field.key === 'debit' ? isDark ? 'text-blue-300' : 'text-blue-700' : field.key === 'credit' ? isDark ? 'text-emerald-300' : 'text-emerald-700' : ''}`}>{field.render(row)}</td>)}</tr>)}</tbody>
           </table></div>

@@ -36,6 +36,7 @@ export function buildColumns({ isDark, onView, onPayments, onCollection }) {
       render: (row) => <CallButton mobile={row.mobile} isDark={isDark} /> },
     { key: 'applicationNo', group: 'fixed', label: 'Application No.', width: '150px',
       render: (row) => <span className="font-mono font-semibold text-gold-600 dark:text-gold-400">{orDash(row.applicationNo)}</span> },
+    { key: 'crnNo', group: 'fixed', label: 'CRN No.', width: '150px', render: (row) => <span className="font-mono font-semibold">{orDash(row.crnNo)}</span> },
     { key: 'loanNo', group: 'fixed', label: 'Loan No.', width: '140px',
       render: (row) => <LoanSoaLink loanId={row.id} loanNo={row.loanNo} isDark={isDark} /> },
     { key: 'customerName', group: 'fixed', label: 'Name', width: '170px',

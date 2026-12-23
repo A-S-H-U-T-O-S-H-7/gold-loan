@@ -50,6 +50,7 @@ export default function LoanCaseDetails({ loan, isDark, documentButton }) {
       <DetailSection title="Customer and KYC" icon={User} isDark={isDark}>
         <FieldGrid>
           <DetailField label="Application No." value={loan.applicationNo} isDark={isDark} />
+          <DetailField label="CRN No." value={orDash(loan.crnNo)} isDark={isDark} />
           <DetailField label="Customer" value={loan.customerName} isDark={isDark} />
           <DetailField label="Mobile" value={loan.mobile} isDark={isDark} />
           <DetailField label="Email" value={orDash(loan.email)} isDark={isDark} />

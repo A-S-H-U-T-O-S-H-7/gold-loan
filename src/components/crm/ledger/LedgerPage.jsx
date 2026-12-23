@@ -21,6 +21,7 @@ const fields = [
   { key: 'sn', label: 'SN', width: 50 },
   { key: 'call', label: 'Call', width: 75 },
   { key: 'loanNo', label: 'Loan No.', width: 120 },
+  { key: 'crnNo', label: 'CRN No.', width: 135 },
   { key: 'disbursementDate', label: 'Disbursed', width: 120 },
   { key: 'dueDate', label: 'Due Date', width: 115 },
   { key: 'customerName', label: 'Customer', width: 160 },
@@ -91,8 +92,8 @@ export default function LedgerPage() {
         page += 1;
       } while (page <= totalPages);
       if (!rows.length) { toast.error('No ledger rows to export.'); return; }
-      const headers = ['Loan No.', 'Application No.', 'Customer', 'Mobile', 'Branch', 'Disbursed', 'Due Date', 'Principal', 'Collected', 'Outstanding', 'Overdue', 'Status'];
-      const values = (row) => [row.loanNo, row.applicationNo, row.customerName, row.mobile, row.branchName, date(row.disbursementDate), date(row.dueDate), row.principalAmount, row.totalReceived, row.balance, row.overdueAmount, row.status];
+      const headers = ['Loan No.', 'Application No.', 'CRN No.', 'Customer', 'Mobile', 'Branch', 'Disbursed', 'Due Date', 'Principal', 'Collected', 'Outstanding', 'Overdue', 'Status'];
+      const values = (row) => [row.loanNo, row.applicationNo, row.crnNo, row.customerName, row.mobile, row.branchName, date(row.disbursementDate), date(row.dueDate), row.principalAmount, row.totalReceived, row.balance, row.overdueAmount, row.status];
       const lines = [headers.map(csvCell).join(','), ...rows.map((row) => values(row).map(csvCell).join(','))];
       const blob = new Blob([`\uFEFF${lines.join('\r\n')}`], { type: 'text/csv;charset=utf-8' });
       const url = URL.createObjectURL(blob);
@@ -134,6 +135,7 @@ export default function LedgerPage() {
               {field.key === 'sn' && <span className={isDark ? 'font-bold text-gold-300' : 'font-bold text-gold-700'}>{(list.page - 1) * list.perPage + index + 1}</span>}
               {field.key === 'call' && <CallButton mobile={row.mobile} isDark={isDark} />}
               {field.key === 'loanNo' && <LoanSoaLink loanId={row.id} loanNo={row.loanNo} isDark={isDark} />}
+              {field.key === 'crnNo' && <span className="font-mono font-semibold">{row.crnNo || '—'}</span>}
               {field.key === 'disbursementDate' && date(row.disbursementDate)}
               {field.key === 'dueDate' && date(row.dueDate)}
               {field.key === 'customerName' && <span className="font-medium">{row.customerName}</span>}

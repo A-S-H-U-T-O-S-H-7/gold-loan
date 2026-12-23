@@ -246,6 +246,7 @@ export default function GoldEvaluationDetailPage() {
     <section className={card}>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3"><h2 className={heading}><User className="h-5 w-5" />Customer Information</h2><KYCVerificationButton applicationId={application.id} verified={application.kycVerified} isDark={isDark} showDisabledVerification={false} /></div>
       <div className="grid gap-x-6 gap-y-4 text-sm sm:grid-cols-2 lg:grid-cols-4">
+        <p><span className="block text-xs text-gray-500">CRN No.</span><strong>{application.crnNo || '—'}</strong></p>
         <p><span className="block text-xs text-gray-500">Customer</span><strong>{application.name || '—'}</strong></p>
         <p><span className="block text-xs text-gray-500">Mobile</span><strong>{application.mobile || '—'}</strong></p>
         <p><span className="block text-xs text-gray-500">Email</span><strong>{application.email || '—'}</strong></p>

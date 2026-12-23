@@ -121,6 +121,7 @@ export default function KycReportPdf({ record }) {
       </Section>
 
       <Section title="Verification record">
+        <Pair left={['CRN No.', record.crnNo || '-']} right={['Application No.', record.applicationNo || record.id]} />
         <Pair left={['Verified at', dateTime(kyc.verifiedAt)]} right={['Verified by admin ID', kyc.verifiedByAdminId]} />
       </Section>
 

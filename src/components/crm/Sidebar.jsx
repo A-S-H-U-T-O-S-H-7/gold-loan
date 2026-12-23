@@ -44,7 +44,7 @@ const allMenuItems = [
         permissionKey: 'manage_loans'
       },
       {
-        name: 'Transaction',
+        name: 'Transaction (Disburse)',
         link: '/crm/transaction',
         icon: <FaMoneyBillWave />,
         permissionKey: 'transaction'

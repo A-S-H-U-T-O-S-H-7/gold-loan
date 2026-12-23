@@ -24,6 +24,7 @@ export default function GoldEvaluationTableRow({ application, index, isDark, onS
           {application.applicationNo || '—'}
         </span>
       </td>
+      <td className={`${cell} font-mono font-semibold`}>{application.crnNo || '—'}</td>
       <td className={cell}>
         <span className={secondaryText}>{application.source || '—'}</span>
       </td>
