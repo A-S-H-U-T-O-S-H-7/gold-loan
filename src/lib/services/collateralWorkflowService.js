@@ -15,6 +15,8 @@ const asWorkflowRow = (loan, today = indiaToday()) => ({
   branchName: loan.branchName, maturityDate: loan.maturityDate,
   disbursementDate: loan.disbursementDate,
   outstanding: Number(loan.totalOutstanding || 0),
+  overdueAmount: Number(loan.overdueAmount || 0),
+  overdueDays: Number(loan.overdueDays || 0),
   daysPastMaturity: daysSince(loan.maturityDate, today),
   auctionEligibleOn: ninetyDaysAfter(loan.maturityDate),
   packetReference: loan.packetReference || loan.custody?.receiptNumber || null,
@@ -44,7 +46,9 @@ async function localLoanQueue(type, params) {
   const rows = (await getAllLoans(type, params)).map((loan) => ({ ...asWorkflowRow(loan, today), status: loan.status }))
     .filter((loan) => type === 'release'
       ? loan.status === 'CLOSED' && loan.outstanding === 0
-      : Number.isFinite(loan.outstanding) && loan.outstanding > 0 && dateOnly(loan.maturityDate) < today && (type === 'auction' ? loan.auctionEligibleOn <= today : loan.auctionEligibleOn > today))
+      : Number.isFinite(loan.outstanding) && loan.outstanding > 0 && (type === 'auction'
+        ? loan.auctionEligibleOn <= today
+        : loan.auctionEligibleOn > today && (loan.overdueAmount > 0 || dateOnly(loan.maturityDate) < today)))
     .filter((loan) => (!params.date_from || indiaDate(loan.disbursementDate) >= params.date_from) && (!params.date_to || indiaDate(loan.disbursementDate) <= params.date_to))
     .filter((loan) => !search || [loan.loanNo, loan.applicationNo, loan.customerName, loan.mobile].some((value) => String(value || '').toLocaleLowerCase().includes(search)))
     .sort((a, b) => dateOnly(a.maturityDate).localeCompare(dateOnly(b.maturityDate)) || Number(a.id) - Number(b.id));
@@ -55,7 +59,7 @@ async function localLoanQueue(type, params) {
 
 export const getCollateralQueue = (type) => async (params = {}) => {
   if (workflowRoutesUnavailable) return localLoanQueue(type, params);
-  try { return await api.get(`${base}/queues/${type}`, { params }); }
+  try { return (await api.get(`${base}/queues/${type}`, { params })).data; }
   catch (error) {
     if (!missingRoute(error)) throw error;
     workflowRoutesUnavailable = true;
